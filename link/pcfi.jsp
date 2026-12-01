@@ -6,6 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f3f5f6">
     <title>PCFI - Conferência de Pedidos de Compra</title>
     <link rel="preload" href="${BASE_FOLDER}/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css">
@@ -15,6 +16,7 @@
     
 </head>
 <body>
+<a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <snk:load>
 <jsp:include page="dados.jsp" />
 <div id="app" class="app-shell">
@@ -33,7 +35,7 @@
         </div>
     </header>
 
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
         <section id="viewLista" class="view">
             <div class="fases" role="group" aria-label="Fases do recebimento">
                 <button class="fase" type="button" data-fase="conferencia" aria-pressed="false"><span>Conferência</span><strong id="faseConferencia">0</strong><small>Ordens sem PCFI. Contar, informar a nota e gravar.</small></button>
@@ -51,10 +53,10 @@
                 </div>
                 <form id="filtrosTela" class="filters">
                     <label for="filtroEmpresa">Empresa<select id="filtroEmpresa" name="filtroEmpresa"><option value="">Todas</option></select></label>
-                    <label for="filtroInicio">Data inicial<input id="filtroInicio" name="filtroInicio" type="date"></label>
-                    <label for="filtroFim">Data final<input id="filtroFim" name="filtroFim" type="date"></label>
-                    <label for="filtroFornecedor">Fornecedor<input id="filtroFornecedor" name="filtroFornecedor" type="search" autocomplete="off" placeholder="Nome ou código"></label>
-                    <label for="filtroNu">Nº único da OC<input id="filtroNu" name="filtroNu" type="search" autocomplete="off" placeholder="OC ou NU"></label>
+                    <label for="filtroInicio">Data inicial<input id="filtroInicio" name="filtroInicio" type="date" autocomplete="off"></label>
+                    <label for="filtroFim">Data final<input id="filtroFim" name="filtroFim" type="date" autocomplete="off"></label>
+                    <label for="filtroFornecedor">Fornecedor<input id="filtroFornecedor" name="filtroFornecedor" type="search" autocomplete="off" placeholder="Nome ou código…"></label>
+                    <label for="filtroNu">Nº único da OC<input id="filtroNu" name="filtroNu" type="search" autocomplete="off" placeholder="OC ou NU…"></label>
                 </form>
                 <div class="table-wrap">
                     <table>
@@ -103,8 +105,8 @@
             </fieldset>
             <div id="historicoPcfi" class="historico-pcfi" hidden></div>
             <div id="negativaPcfi" class="callout-negativa" hidden>
-                <p id="negativaPcfiTexto">Confirmar a negativa da PCFI inteira? Todos os itens ficam negados e o status permanece N.</p>
-                <label for="motivoNegativa">Motivo da negativa<textarea id="motivoNegativa" name="motivoNegativa" rows="3" maxlength="500" required></textarea></label>
+                <p id="negativaPcfiTexto">Confirmar a negativa da PCFI inteira? O cabeçalho fica negado. Os itens recebidos continuam liberados ou pendentes.</p>
+                <label for="motivoNegativa">Motivo da negativa<textarea id="motivoNegativa" name="motivoNegativa" rows="3" maxlength="500" autocomplete="off" required></textarea></label>
                 <div class="footer-actions">
                     <button id="btnConfirmarNegativa" class="btn btn-danger" type="button">Confirmar negativa</button>
                     <button id="btnCancelarNegativa" class="btn btn-ghost" type="button">Voltar</button>
