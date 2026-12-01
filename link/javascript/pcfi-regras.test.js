@@ -22,6 +22,10 @@ test('statusAposInspecao returns C when an unreceived item has divergence E and 
   ]), 'C');
 });
 
+test('statusAposInspecao returns AT when the only received divergence is A', function () {
+  assert.equal(regras.statusAposInspecao([{ QTDRECEBIDA: 2, DIVERGENCIA: 'A' }]), 'AT');
+});
+
 test('statusAposInspecao returns AT when received items mix N and Q', function () {
   assert.equal(regras.statusAposInspecao([
     { QTDRECEBIDA: 1, DIVERGENCIA: 'N' },
@@ -88,6 +92,14 @@ test('escolhaInspecao with zero returns modo nenhuma and an empty list', functio
 
 test("divergenciaExigeObservacao('E', '') is true", function () {
   assert.equal(regras.divergenciaExigeObservacao('E', ''), true);
+});
+
+test("divergenciaExigeObservacao('Q', '') is true", function () {
+  assert.equal(regras.divergenciaExigeObservacao('Q', ''), true);
+});
+
+test("divergenciaExigeObservacao('A', '') is true", function () {
+  assert.equal(regras.divergenciaExigeObservacao('A', ''), true);
 });
 
 test("divergenciaExigeObservacao('N', '') is false", function () {

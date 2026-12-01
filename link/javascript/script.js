@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var cfg=window.PCFI_CONFIG||{},state={pedidos:[],pedido:null,pcfi:null,etapa:'',pcfis:[],itens:[],itensAll:[],itensPcfi:[],paginaPedidos:1,pedidosPorPagina:20,pedidosFiltrados:[],listaVisivel:[],selecao:{},faseFiltro:'',opcoesStatus:{},confirmacaoAberta:false,cameraStream:null,cameraItem:-1,modalAberto:null,modalRetorno:null,modalEscape:null,modalKeydown:null,modalOverflow:null,modalOverscroll:'',toastTimer:null,travaNuloc:null,ocupandoTrava:false,aberturaToken:0};
-  var opcoesStatusPadrao={L:'Em lançamento',Q:'Aguardando qualidade',F:'Aguardando fiscal',C:'Concluído',X:'Cancelado',N:'Negado',A:'Aguardando Aprovação Técnica'};
+  var opcoesStatusPadrao={L:'Em lançamento',Q:'Aguardando qualidade',F:'Aguardando fiscal',C:'Concluído',X:'Cancelado',N:'Negado',A:'Aguardando Aprovação Técnica',AI:'Aguardando Inspeção',AT:'Aguardando Aprovação Técnica',CA:'Cancelado'};
   var $=function(id){return document.getElementById(id)};
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function n(v){var x=Number(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0}
