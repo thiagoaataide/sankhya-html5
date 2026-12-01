@@ -211,6 +211,7 @@ window.PCFI_CONFIG = {
     codUsu: "<c:out value='${CODUSU_LOG}'/>"
 };
 </script>
+<script src="${BASE_FOLDER}/javascript/pcfi-regras.js"></script>
 <script src="${BASE_FOLDER}/javascript/script.js"></script>
 </snk:load>
 </body>
