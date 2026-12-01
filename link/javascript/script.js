@@ -1,7 +1,7 @@
 /* Dashboard PCFI */
 (function(){
   'use strict';
-  var cfg=window.PCFI_CONFIG||{},state={pedidos:[],pedido:null,pcfi:null,etapa:'',pcfis:[],itens:[],itensAll:[],itensPcfi:[],paginaPedidos:1,pedidosPorPagina:20,pedidosFiltrados:[],listaVisivel:[],selecao:{},faseFiltro:'',opcoesStatus:{},confirmacaoAberta:false,cameraStream:null,cameraItem:-1,modalAberto:null,modalRetorno:null,modalEscape:null,modalKeydown:null,modalOverflow:null,modalOverscroll:'',toastTimer:null};
+  var cfg=window.PCFI_CONFIG||{},state={pedidos:[],pedido:null,pcfi:null,etapa:'',pcfis:[],itens:[],itensAll:[],itensPcfi:[],paginaPedidos:1,pedidosPorPagina:20,pedidosFiltrados:[],listaVisivel:[],selecao:{},faseFiltro:'',opcoesStatus:{},confirmacaoAberta:false,cameraStream:null,cameraItem:-1,modalAberto:null,modalRetorno:null,modalEscape:null,modalKeydown:null,modalOverflow:null,modalOverscroll:'',toastTimer:null,travaNuloc:null,ocupandoTrava:false,aberturaToken:0};
   var opcoesStatusPadrao={L:'Em lançamento',Q:'Aguardando qualidade',F:'Aguardando fiscal',C:'Concluído',X:'Cancelado',N:'Negado',A:'Aguardando Aprovação Técnica'};
   var $=function(id){return document.getElementById(id)};
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -53,6 +53,89 @@
       var result={};Object.keys(entity).forEach(function(key){result[key]=entity[key]&&entity[key].$!==undefined?entity[key].$:entity[key]});
       return result;
     });
+  }
+  function corpoRemocao(entidade,pk){
+    var key={},nomes=[];
+    Object.keys(pk).forEach(function(k){var nome=k.toUpperCase();key[nome]={$:String(pk[k])};nomes.push(nome)});
+    return {serviceName:'CRUDServiceProvider.removeRecord',requestBody:{dataSet:{rootEntity:entidade,includePresentationFields:'N',dataRow:{key:key},entity:{fieldset:{list:nomes.join(',')}}}}};
+  }
+  function apiRemove(entidade,pk){
+    var body=corpoRemocao(entidade,pk);
+    var url=window.location.origin+'/mge/service.sbr?serviceName=CRUDServiceProvider.removeRecord&outputType=json';
+    return post(url,body).then(function(data){
+      if(String(data.status)!=='1')throw new Error(data.statusMessage||(data.responseBody&&data.responseBody.message)||('Falha ao remover '+entidade));
+      return data;
+    });
+  }
+  function idSql(v){var id=inteiroOuNulo(v);if(id==null||id<=0)throw new Error('Identificador inválido.');return String(id)}
+  function lerLinhasSql(sql){
+    return post(window.location.origin+'/mge/service.sbr?serviceName=DbExplorerSP.executeQuery&outputType=json',{serviceName:'DbExplorerSP.executeQuery',requestBody:{sql:sql}}).then(function(data){
+      if(String(data.status)!=='1')throw new Error(data.statusMessage||'Falha ao consultar a trava.');
+      return linhasConsulta(data);
+    });
+  }
+  function sqlTrava(etapa,nunota,nupcfi){
+    var cols='SELECT L.NULOC, L.NUNOTAOC, L.ETAPA, L.NUPCFI, L.CODUSU FROM AD_PCFILOCK L WHERE L.ETAPA = ';
+    if(etapa==='CONF')return cols+"'CONF' AND L.NUNOTAOC = "+idSql(nunota)+' AND L.NUPCFI IS NULL';
+    if(etapa==='INSP')return cols+"'INSP' AND L.NUPCFI = "+idSql(nupcfi);
+    throw new Error('Etapa inválida.');
+  }
+  function situacaoTrava(linhas,codUsu){
+    if(!linhas.length)return {situacao:window.PcfiRegras.travaVigente(null,codUsu),nuloc:null};
+    var situacao='livre',nuloc=null;
+    linhas.forEach(function(row){
+      var trava={NULOC:campoLinha(row,'NULOC'),CODUSU:campoLinha(row,'CODUSU')};
+      var atual=window.PcfiRegras.travaVigente(trava,codUsu);
+      if(atual==='ocupada'){situacao='ocupada';nuloc=null}
+      else if(atual==='minha'&&situacao!=='ocupada'){situacao='minha';nuloc=trava.NULOC}
+    });
+    return {situacao:situacao,nuloc:nuloc};
+  }
+  function guardarTrava(token,nuloc){if(state.aberturaToken===token)state.travaNuloc=nuloc;return {ok:true,nuloc:nuloc}}
+  async function ocuparTrava(etapa,nunota,nupcfi,token){
+    if(state.ocupandoTrava)return null;
+    state.ocupandoTrava=true;
+    loading(true,'Verificando a etapa…');
+    try{
+      var codUsu=cfg.codUsu||(state.pedido&&state.pedido.CODUSULOGADO);
+      if(inteiroOuNulo(codUsu)==null)throw new Error('Código do usuário logado não foi disponibilizado pelo gadget.');
+      var lido=situacaoTrava(await lerLinhasSql(sqlTrava(etapa,nunota,nupcfi)),codUsu);
+      if(lido.situacao==='ocupada'){if(state.aberturaToken===token)toast('Esta etapa está sendo editada.',true);return {ok:false}}
+      if(lido.situacao==='minha'){
+        if(inteiroOuNulo(lido.nuloc)==null)throw new Error('A trava atual não retornou NULOC.');
+        return guardarTrava(token,lido.nuloc);
+      }
+      var campos={NUNOTAOC:idSql(nunota),ETAPA:etapa,CODUSU:String(inteiroOuNulo(codUsu))};
+      if(etapa==='INSP')campos.NUPCFI=idSql(nupcfi);
+      var gravado=await apiSave(campos,'AD_PCFILOCK',null,['NULOC']);
+      if(inteiroOuNulo(gravado.NULOC)==null)throw new Error('A trava não retornou NULOC.');
+      return guardarTrava(token,gravado.NULOC);
+    }catch(e){
+      if(state.aberturaToken===token)toast('Não foi possível abrir a etapa: '+(e.message||e),true);
+      return {ok:false};
+    }finally{
+      state.ocupandoTrava=false;
+      loading(false);
+    }
+  }
+  function liberarNuloc(nuloc){
+    var id=inteiroOuNulo(nuloc);
+    if(id==null||id<=0)return Promise.resolve();
+    if(String(state.travaNuloc)===String(id))state.travaNuloc=null;
+    return apiRemove('AD_PCFILOCK',{NULOC:id}).catch(function(){});
+  }
+  function liberarTrava(){return liberarNuloc(state.travaNuloc)}
+  function soltarTravaAoFechar(){
+    var id=inteiroOuNulo(state.travaNuloc);
+    if(id==null||id<=0)return;
+    var url=window.location.origin+'/mge/service.sbr?serviceName=CRUDServiceProvider.removeRecord&outputType=json';
+    try{fetch(url,{method:'POST',credentials:'include',keepalive:true,headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(corpoRemocao('AD_PCFILOCK',{NULOC:id}))})}catch(e){}
+  }
+  function reverterAberturaNaLista(){
+    var lista=$('viewLista');
+    if(!lista||lista.hidden)return;
+    state.pedido=null;
+    $('btnVoltar').hidden=true;$('btnVoltar').classList.add('hidden');$('btnAtualizar').classList.remove('hidden');
   }
   window.saveRecords=apiSave;
 
@@ -147,10 +230,10 @@
   function conferirPedido(pedido){prepararEtapa(pedido);abrirNovaPcfi()}
   function inspecionarPedido(pedido){var escolha=window.PcfiRegras.escolhaInspecao(pcfisEmInspecao(pedido));if(escolha.modo==='nenhuma')return;prepararEtapa(pedido);if(escolha.modo==='direto'){abrirPcfi(escolha.itens[0]);return}mostrarEscolhaInspecao(escolha.itens)}
   function mostrarEscolhaInspecao(pcfis){var view=$('viewEscolhaInspecao');['viewLista','viewPcfis','viewConferencia'].forEach(function(id){$(id).hidden=true;$(id).classList.add('hidden')});view.hidden=false;view.classList.remove('hidden');view.setAttribute('aria-labelledby','tituloEscolhaInspecao');$('pageTitle').textContent='Inspeção da OC '+(state.pedido.NUMNOTA||state.pedido.NUNOTA);$('pageSubtitle').hidden=false;$('pageSubtitle').classList.remove('hidden');$('pageSubtitle').textContent='Escolha a PCFI em inspeção.';var linhas=pcfis.map(function(p,i){var status=(p.ENTREGAPARCIAL==='S'?'PCFI Parcial · ':'')+(opcaoStatus(p.STATUSPCFI)||p.STATUSPCFI);return '<div class="pcfi-row'+classePcfi(p)+'"><div><strong>PCFI #'+esc(p.NUPCFI)+'</strong><br><small>PCFI ativa</small><p>NF: '+esc(p.NUMNOTANF)+(p.NUMSERIE?' · Série '+esc(p.NUMSERIE):'')+' · '+esc(status)+'</p></div><button class="btn btn-secondary" type="button" data-escolha-i="'+i+'">Inspecionar</button></div>'}).join('');view.innerHTML='<div class="panel"><div id="ocContextInspecao" class="context-card"></div><div class="panel-head"><div><h2 id="tituloEscolhaInspecao">PCFIs em inspeção</h2><p>Selecione qual inspeção abrir.</p></div></div><div class="pcfi-list">'+linhas+'</div></div><div class="footer-actions"><button id="btnVoltarEscolha" class="btn btn-ghost" type="button">Voltar</button></div>';contexto('ocContextInspecao');$('btnVoltarEscolha').onclick=voltarSeguro;Array.prototype.forEach.call(view.querySelectorAll('[data-escolha-i]'),function(b){b.onclick=function(){abrirPcfi(pcfis[Number(b.dataset.escolhaI)])}});var primeiro=view.querySelector('[data-escolha-i]');if(primeiro)primeiro.focus()}
-  function abrirNovaPcfi(){if(!podeEtapa(state.pedido,'QTDE')){toast('Você não está configurado para realizar a etapa de quantidade.',true);return}state.pcfi=null;state.etapa='QTDE';state.itens=prepararItens(state.itensAll.filter(function(r){return String(r.NUNOTA)===String(state.pedido.NUNOTA)}),[]);mostrarConferencia();renderItens()}
-  function abrirPcfi(pcfi){var etapa=etapaPcfi(pcfi);if(!podeEtapa(state.pedido,etapa)){toast('Você não está configurado para realizar a etapa de qualidade.',true);return}state.pcfi=pcfi;state.etapa=etapa;var base=state.itensAll.filter(function(r){return String(r.NUNOTA)===String(state.pedido.NUNOTA)}),salvos=state.itensPcfi.filter(function(r){return String(r.NUPCFI)===String(pcfi.NUPCFI)});state.itens=prepararItens(base,salvos);mostrarConferencia();renderItens()}
+  async function abrirNovaPcfi(){if(!podeEtapa(state.pedido,'QTDE')){toast('Você não está configurado para realizar a etapa de quantidade.',true);return}var token=state.aberturaToken;var entrou=await ocuparTrava('CONF',state.pedido.NUNOTA,null,token);if(entrou===null)return;if(state.aberturaToken!==token){if(entrou.ok)await liberarNuloc(entrou.nuloc);return}if(!entrou.ok){reverterAberturaNaLista();return}state.pcfi=null;state.etapa='QTDE';state.itens=prepararItens(state.itensAll.filter(function(r){return String(r.NUNOTA)===String(state.pedido.NUNOTA)}),[]);mostrarConferencia();renderItens()}
+  async function abrirPcfi(pcfi){var etapa=etapaPcfi(pcfi);if(!podeEtapa(state.pedido,etapa)){toast('Você não está configurado para realizar a etapa de qualidade.',true);return}if(etapa==='QUAL'){var token=state.aberturaToken;var entrou=await ocuparTrava('INSP',state.pedido.NUNOTA,pcfi.NUPCFI,token);if(entrou===null)return;if(state.aberturaToken!==token){if(entrou.ok)await liberarNuloc(entrou.nuloc);return}if(!entrou.ok){reverterAberturaNaLista();return}}state.pcfi=pcfi;state.etapa=etapa;var base=state.itensAll.filter(function(r){return String(r.NUNOTA)===String(state.pedido.NUNOTA)}),salvos=state.itensPcfi.filter(function(r){return String(r.NUPCFI)===String(pcfi.NUPCFI)});state.itens=prepararItens(base,salvos);mostrarConferencia();renderItens()}
   function mostrarConferencia(){var etapa=state.etapa,nova=etapa==='QTDE';['viewLista','viewPcfis','viewEscolhaInspecao'].forEach(function(id){var el=$(id);if(!el)return;el.hidden=true;el.classList.add('hidden')});$('viewConferencia').hidden=false;$('viewConferencia').classList.remove('hidden');$('viewConferencia').classList.toggle('is-recebimento',nova);var secaoTitulo=document.querySelector('#viewConferencia .section-title');if(secaoTitulo){secaoTitulo.hidden=nova;secaoTitulo.classList.toggle('hidden',nova);}$('formConferencia').setAttribute('aria-labelledby',nova?'pageTitle':'tituloConferencia');$('pageTitle').textContent=nova?'Recebimento':(etapa==='QUAL'?'Inspeção':'Aprovação técnica')+' da PCFI '+(state.pcfi?'#'+state.pcfi.NUPCFI:'');$('pageSubtitle').textContent=etapa==='QUAL'?'A quantidade já foi conferida. Registre embalagem, divergência e a foto.':nova?'':'Dados mantidos em memória até a confirmação do salvamento.';$('pageSubtitle').hidden=nova;$('pageSubtitle').classList.toggle('hidden',nova);$('qualBadge').textContent=etapa==='QUAL'?'Inspeção':etapa==='APROV'?'Aprovação técnica':'Conferência';$('tituloConferencia').textContent=nova?'Recebimento':'Dados da PCFI';$('subtituloConferencia').textContent=nova?'':'Dados registrados na etapa de quantidade.';$('numNotaNf').value=nova?'':state.pcfi.NUMNOTANF;$('serieNota').value=nova?'':(state.pcfi.NUMSERIE||'');$('serieNota').required=nova;var partes=partirObservacao(nova||!state.pcfi?'':state.pcfi.OBSERVACAO||'');$('obsGeral').value=nova?'':partes.nota;$('numNotaNf').readOnly=!nova;$('serieNota').readOnly=!nova;$('obsGeral').readOnly=!nova;$('dadosRecebimento').classList.remove('hidden');$('btnSalvar').textContent=etapa==='APROV'?'Aprovar e concluir':etapa==='QUAL'?'Concluir inspeção':'Salvar conferência';if($('btnNegar'))$('btnNegar').hidden=etapa==='APROV';var historico=$('historicoPcfi');if(historico){historico.hidden=!partes.historico;historico.textContent=partes.historico?('Histórico\n'+partes.historico):''}var negativa=$('negativaPcfi');if(negativa)negativa.hidden=true;contexto('ocContext');marcarPcfiAtiva('ocContext')}
-  function voltar(){esconderAvisoSalvar();if(state.cameraStream||!$('modalCamera').hidden)fecharCamera();state.pedido=null;state.pcfi=null;state.etapa='';state.itens=[];['viewConferencia','viewPcfis','viewEscolhaInspecao'].forEach(function(id){var el=$(id);if(!el)return;el.hidden=true;el.classList.add('hidden')});$('viewConferencia').classList.remove('is-recebimento');$('viewLista').hidden=false;$('viewLista').classList.remove('hidden');$('btnVoltar').hidden=true;$('btnVoltar').classList.add('hidden');$('btnAtualizar').classList.remove('hidden');$('pageTitle').textContent='Pedidos de Compra Pendentes';$('pageSubtitle').hidden=false;$('pageSubtitle').classList.remove('hidden');$('pageSubtitle').textContent='A grade mostra só as ordens do seu CR e, quando houver, da TOP configurada.'}
+  async function voltar(){state.aberturaToken+=1;await liberarTrava();esconderAvisoSalvar();if(state.cameraStream||!$('modalCamera').hidden)fecharCamera();state.pedido=null;state.pcfi=null;state.etapa='';state.itens=[];['viewConferencia','viewPcfis','viewEscolhaInspecao'].forEach(function(id){var el=$(id);if(!el)return;el.hidden=true;el.classList.add('hidden')});$('viewConferencia').classList.remove('is-recebimento');$('viewLista').hidden=false;$('viewLista').classList.remove('hidden');$('btnVoltar').hidden=true;$('btnVoltar').classList.add('hidden');$('btnAtualizar').classList.remove('hidden');$('pageTitle').textContent='Pedidos de Compra Pendentes';$('pageSubtitle').hidden=false;$('pageSubtitle').classList.remove('hidden');$('pageSubtitle').textContent='A grade mostra só as ordens do seu CR e, quando houver, da TOP configurada.'}
   function token(v){return String(v==null?'':v).replace(/[^a-zA-Z0-9_-]/g,'_')}
   function field(label,type,value,attrs,id,name,content){var fieldId=id||'pcfi-field-'+token(label),fieldName=name||fieldId,common=' id="'+esc(fieldId)+'" name="'+esc(fieldName)+'" autocomplete="off" ',inputmode=type==='number'?' inputmode="numeric"':type==='text'?' inputmode="text"':type==='date'?' inputmode="numeric"':'';var control=type==='select'?'<select'+common+inputmode+(attrs||'')+'>'+(content||'')+'</select>':type==='textarea'?'<textarea'+common+inputmode+(attrs||'')+'>'+esc(value)+'</textarea>':'<input type="'+type+'" value="'+esc(value)+'"'+common+inputmode+(attrs||'')+'>';return '<label class="field" for="'+esc(fieldId)+'"><span>'+label+'</span>'+control+'</label>'}
   function checkField(label,checked,attrs,id,name){var fieldId=id||'pcfi-check-'+token(label),fieldName=name||fieldId;return '<label class="checkline" for="'+esc(fieldId)+'"><span>'+label+'</span><input id="'+esc(fieldId)+'" name="'+esc(fieldName)+'" type="checkbox" autocomplete="off" '+(attrs||'')+(checked?' checked':'')+'></label>'}
@@ -217,7 +300,7 @@
       var nupcfi=state.pcfi&&state.pcfi.NUPCFI,parcial=v.ativos.length<state.itens.length||v.ativos.some(function(it){return n(it.QTDRECEBIDA)<n(it.QTDPENDENTE)}),q=state.etapa==='QUAL';
       if(!nupcfi){if(state.pcfis.some(function(p){return String(p.NUNOTAOC)===String(state.pedido.NUNOTA)&&String(p.NUMNOTANF)===String($('numNotaNf').value.trim())&&String(p.NUMSERIE||'').trim().toUpperCase()===$('serieNota').value.trim().toUpperCase()}))throw new Error('Já existe uma PCFI para esta nota fiscal, série e OC.');var h=await apiSave(window.PcfiRegras.payloadSemCamposDescartados({IDPROC:inteiroOuNulo(state.pedido.OP),CODEMP:state.pedido.CODEMP,NUNOTAOC:state.pedido.NUNOTA,NUMNOTANF:$('numNotaNf').value.trim(),NUMSERIE:$('serieNota').value.trim(),CODPARC:state.pedido.CODPARC,CODCENCUS:state.pedido.CODCENCUS,STATUSPCFI:'AI',PRIORIDADE:'N',ENTREGAPARCIAL:parcial?'S':'N',OBSERVACAO:$('obsGeral').value.trim(),CODUSUINC:cfg.codUsu,CODUSUQTDE:cfg.codUsu,DHCONCQTDE:new Date().toISOString()}),'AD_PCFI',null,['NUPCFI']);nupcfi=h.NUPCFI;if(!nupcfi)throw new Error('A inclusão de AD_PCFI não retornou NUPCFI.');for(var x=0;x<v.ativos.length;x++){var it=v.ativos[x],ir=await apiSave({NUPCFI:nupcfi,NUNOTAOC:it.NUNOTA,SEQITEMOC:it.SEQUENCIA,CODPROD:it.CODPROD,CONTROLE:textoControle(it),QTDRECEBIDA:n(it.QTDRECEBIDA),IMPROPRIO:'N',QTDIMPROPRIA:0,DIVERGENCIA:'N',EMBALAGEM:window.PcfiRegras.embalagemInicial(),MATERIAPRIMA:'N',BEM:'N',OBSERVACAO:''},'AD_PCFIITE',null,['SEQUENCIA']);if(!ir.SEQUENCIA)throw new Error('O item '+it.SEQUENCIA+' não retornou SEQUENCIA.');it.SEQPCFIITEM=ir.SEQUENCIA;if(it.foto)await anexarFotoItem(nupcfi,ir.SEQUENCIA,it.foto)}}
       else if(q){var statusCab=resultadoQualidade==='N'?'N':window.PcfiRegras.statusAposInspecao(state.itens);await apiSave(window.PcfiRegras.payloadSemCamposDescartados({IDPROC:inteiroOuNulo(state.pedido.OP),STATUSPCFI:statusCab,OBSERVACAO:observacaoComHistorico(statusCab),CODUSUQUAL:cfg.codUsu,DHCONCQUAL:new Date().toISOString()}),'AD_PCFI',{NUPCFI:nupcfi});for(var y=0;y<v.ativos.length;y++){var qi=v.ativos[y],itemCampos={CONTROLE:textoControle(qi),IMPROPRIO:qi.IMPROPRIO,QTDIMPROPRIA:qi.IMPROPRIO==='S'?n(qi.QTDIMPROPRIA):0,DIVERGENCIA:qi.DIVERGENCIA,EMBALAGEM:qi.EMBALAGEM,MATERIAPRIMA:qi.MATERIAPRIMA,BEM:qi.BEM,OBSERVACAO:qi.OBSERVACAOPCFI};if(window.PcfiRegras.gravaStatusItem(qi.QTDRECEBIDA))itemCampos.STATUSITEM=window.PcfiRegras.statusItem(qi.DIVERGENCIA);await apiSave(itemCampos,'AD_PCFIITE',{NUPCFI:nupcfi,SEQUENCIA:qi.SEQPCFIITEM})}}
-      toast('PCFI '+nupcfi+' salva com sucesso.');window.setTimeout(function(){window.location.reload()},900);
+      toast('PCFI '+nupcfi+' salva com sucesso.');await liberarTrava();window.setTimeout(function(){window.location.reload()},900);
     }catch(e){toast('Falha no salvamento: '+(e.message||e)+'. Consulte o PCFI antes de tentar novamente.',true)}finally{loading(false);$('btnSalvar').disabled=false}
   }
   $('btnAtualizar').onclick=carregarPedidos;$('btnVoltar').onclick=voltar;$('btnVoltarPcfis').onclick=voltar;$('btnCancelar').onclick=function(){abrirPedido(state.pedido)};$('btnSalvar').onclick=function(){salvar()};if($('btnNegar'))$('btnNegar').onclick=abrirNegativa;if($('btnCancelarNegativa'))$('btnCancelarNegativa').onclick=function(){$('negativaPcfi').hidden=true};if($('btnConfirmarNegativa'))$('btnConfirmarNegativa').onclick=function(){salvar('N')};if($('filtrosTela'))$('filtrosTela').addEventListener('input',function(){state.paginaPedidos=1;aplicarFiltrosTela()});Array.prototype.forEach.call(document.querySelectorAll('[data-fase]'),function(botao){botao.onclick=function(){state.faseFiltro=state.faseFiltro===botao.dataset.fase?'':botao.dataset.fase;state.paginaPedidos=1;renderPedidos(state.pedidosFiltrados)}});$('btnFiscalAprovar').onclick=function(){fecharModalFiscal()};$('btnFiscalNegar').onclick=function(){fecharModalFiscal()};$('btnFiscalCancelar').onclick=fecharModalFiscal;$('btnQualidadeAprovar').onclick=function(){fecharModalQualidade();salvar()};$('btnQualidadeNegar').onclick=function(){fecharModalQualidade();abrirNegativa()};$('btnQualidadeCancelar').onclick=fecharModalQualidade;$('btnCapturarFoto').onclick=capturarFoto;$('btnCancelarCamera').onclick=fecharCamera;$('btnPaginaAnterior').onclick=function(){if(state.paginaPedidos>1){state.paginaPedidos--;renderPedidos(state.pedidosFiltrados)}};$('btnProximaPagina').onclick=function(){var totalPaginas=Math.ceil(state.pedidosFiltrados.length/state.pedidosPorPagina);if(state.paginaPedidos<totalPaginas){state.paginaPedidos++;renderPedidos(state.pedidosFiltrados)}};$('buscaPedidos').oninput=function(){var q=this.value.toLowerCase();state.paginaPedidos=1;state.pedidosFiltrados=state.pedidos.filter(function(r){return [r.NUNOTA,r.NUMNOTA,r.CODPARC,r.NOMEPARC,r.CODCENCUS].join(' ').toLowerCase().indexOf(q)>=0});renderPedidos(state.pedidosFiltrados)};if($('btnSolicitarPrioridade'))$('btnSolicitarPrioridade').onclick=solicitarPrioridadeSelecionadas;carregarPedidos();
@@ -275,5 +358,6 @@
   document.addEventListener('change',function(e){var el=e.target;if(el&&el.closest&&el.closest('#viewConferencia'))state.alterado=true});
   document.addEventListener('click',function(e){var el=e.target;if(!el||!el.closest||!el.closest('#viewConferencia'))return;if(el.id==='btnCapturarFoto'||el.closest('.add-lote,.add-pat,.remover-foto'))state.alterado=true});
   $('btnVoltar').onclick=voltarSeguro;$('btnVoltarPcfis').onclick=voltarSeguro;$('btnCancelar').onclick=cancelarSeguro;if($('btnCorrigirAviso'))$('btnCorrigirAviso').onclick=corrigirAviso;
+  window.addEventListener('beforeunload',soltarTravaAoFechar);
   validar=validarContextual;
 })();
