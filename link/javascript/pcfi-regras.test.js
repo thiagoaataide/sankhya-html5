@@ -1,0 +1,137 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const regras = require('./pcfi-regras.js');
+
+test('statusAposInspecao returns AT when one received item has divergence E', function () {
+  assert.equal(regras.statusAposInspecao([{ QTDRECEBIDA: 2, DIVERGENCIA: 'E' }]), 'AT');
+});
+
+test('statusAposInspecao returns C when every received item has divergence N', function () {
+  assert.equal(regras.statusAposInspecao([
+    { QTDRECEBIDA: 1, DIVERGENCIA: 'N' },
+    { QTDRECEBIDA: 4, DIVERGENCIA: 'N' }
+  ]), 'C');
+});
+
+test('statusAposInspecao returns C when an unreceived item has divergence E and the received item is N', function () {
+  assert.equal(regras.statusAposInspecao([
+    { QTDRECEBIDA: 0, DIVERGENCIA: 'E' },
+    { QTDRECEBIDA: 3, DIVERGENCIA: 'N' }
+  ]), 'C');
+});
+
+test('statusAposInspecao returns AT when received items mix N and Q', function () {
+  assert.equal(regras.statusAposInspecao([
+    { QTDRECEBIDA: 1, DIVERGENCIA: 'N' },
+    { QTDRECEBIDA: 2, DIVERGENCIA: 'Q' }
+  ]), 'AT');
+});
+
+test("statusItem('N') is L", function () {
+  assert.equal(regras.statusItem('N'), 'L');
+});
+
+test('statusItem returns P for E, Q and A', function () {
+  assert.equal(regras.statusItem('E'), 'P');
+  assert.equal(regras.statusItem('Q'), 'P');
+  assert.equal(regras.statusItem('A'), 'P');
+});
+
+test('gravaStatusItem(0) is false and gravaStatusItem(1) is true', function () {
+  assert.equal(regras.gravaStatusItem(0), false);
+  assert.equal(regras.gravaStatusItem(1), true);
+});
+
+test('pendenteLinha(10, 4) is 6', function () {
+  assert.equal(regras.pendenteLinha(10, 4), 6);
+});
+
+test('pendenteLinha(10, 12) is -2', function () {
+  assert.equal(regras.pendenteLinha(10, 12), -2);
+});
+
+test('entraNoSaldo is false for CA and true for N, AI, AT, C', function () {
+  assert.equal(regras.entraNoSaldo('CA'), false);
+  assert.equal(regras.entraNoSaldo('N'), true);
+  assert.equal(regras.entraNoSaldo('AI'), true);
+  assert.equal(regras.entraNoSaldo('AT'), true);
+  assert.equal(regras.entraNoSaldo('C'), true);
+});
+
+test('pcfiAtiva is false for CA and true for AI, AT, C, N', function () {
+  assert.equal(regras.pcfiAtiva('CA'), false);
+  assert.equal(regras.pcfiAtiva('AI'), true);
+  assert.equal(regras.pcfiAtiva('AT'), true);
+  assert.equal(regras.pcfiAtiva('C'), true);
+  assert.equal(regras.pcfiAtiva('N'), true);
+});
+
+test('escolhaInspecao with one AI returns modo direto and that item', function () {
+  var ai = { NUPCFI: 52, STATUSPCFI: 'AI' };
+  assert.deepEqual(regras.escolhaInspecao([ai]), { modo: 'direto', itens: [ai] });
+});
+
+test('escolhaInspecao with two AI returns modo lista and both items', function () {
+  var primeira = { NUPCFI: 10, STATUSPCFI: 'AI' };
+  var segunda = { NUPCFI: 11, STATUSPCFI: 'AI' };
+  assert.deepEqual(regras.escolhaInspecao([primeira, segunda]), {
+    modo: 'lista',
+    itens: [primeira, segunda]
+  });
+});
+
+test('escolhaInspecao with zero returns modo nenhuma and an empty list', function () {
+  assert.deepEqual(regras.escolhaInspecao([]), { modo: 'nenhuma', itens: [] });
+});
+
+test("divergenciaExigeObservacao('E', '') is true", function () {
+  assert.equal(regras.divergenciaExigeObservacao('E', ''), true);
+});
+
+test("divergenciaExigeObservacao('N', '') is false", function () {
+  assert.equal(regras.divergenciaExigeObservacao('N', ''), false);
+});
+
+test("divergenciaExigeObservacao('E', 'faltou medida') is false", function () {
+  assert.equal(regras.divergenciaExigeObservacao('E', 'faltou medida'), false);
+});
+
+test('embalagemInicial() is NA', function () {
+  assert.equal(regras.embalagemInicial(), 'NA');
+});
+
+test('rotuloItem with controle uses code em dash description and Controle', function () {
+  assert.equal(
+    regras.rotuloItem('100', 'Parafuso', 'Lote-1'),
+    '100 — Parafuso | Controle: Lote-1'
+  );
+});
+
+test('rotuloItem with empty controle has no Controle suffix', function () {
+  assert.equal(regras.rotuloItem('100', 'Parafuso', ''), '100 — Parafuso');
+});
+
+test('payloadSemCamposDescartados removes discarded fields and keeps STATUSPCFI AI', function () {
+  var saida = regras.payloadSemCamposDescartados({
+    STATUSPCFI: 'AI',
+    STATUSQUAL: 'Q',
+    STATUSFISCAL: 'F',
+    RESULTADOPCFI: 'X',
+    OBSERVACAO: 'nota'
+  });
+  assert.equal(Object.prototype.hasOwnProperty.call(saida, 'STATUSQUAL'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(saida, 'STATUSFISCAL'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(saida, 'RESULTADOPCFI'), false);
+  assert.equal(saida.STATUSPCFI, 'AI');
+});
+
+test('travaVigente(null, 1) is livre', function () {
+  assert.equal(regras.travaVigente(null, 1), 'livre');
+});
+
+test('travaVigente same CODUSU is minha and other CODUSU is ocupada', function () {
+  assert.equal(regras.travaVigente({ CODUSU: 7 }, '7'), 'minha');
+  assert.equal(regras.travaVigente({ CODUSU: 7 }, 8), 'ocupada');
+});

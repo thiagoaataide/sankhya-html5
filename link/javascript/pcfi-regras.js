@@ -1,0 +1,99 @@
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  root.PcfiRegras = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var CAMPOS_DESCARTADOS = {
+    STATUSQUAL: true,
+    STATUSFISCAL: true,
+    RESULTADOPCFI: true
+  };
+
+  function statusAposInspecao(itens) {
+    var i, item;
+    for (i = 0; i < itens.length; i++) {
+      item = itens[i];
+      if (Number(item.QTDRECEBIDA) > 0 && item.DIVERGENCIA !== 'N') return 'AT';
+    }
+    return 'C';
+  }
+
+  function statusItem(divergencia) {
+    return divergencia === 'N' ? 'L' : 'P';
+  }
+
+  function gravaStatusItem(qtdRecebida) {
+    return Number(qtdRecebida) > 0;
+  }
+
+  function pendenteLinha(qtdPedido, qtdPcfi) {
+    return Number(qtdPedido) - Number(qtdPcfi);
+  }
+
+  function entraNoSaldo(statusPcfi) {
+    return statusPcfi !== 'CA';
+  }
+
+  function pcfiAtiva(statusPcfi) {
+    return statusPcfi !== 'CA';
+  }
+
+  function escolhaInspecao(pcfisAi) {
+    var lista = pcfisAi || [];
+    if (!lista.length) return { modo: 'nenhuma', itens: [] };
+    if (lista.length === 1) return { modo: 'direto', itens: lista.slice() };
+    return { modo: 'lista', itens: lista.slice() };
+  }
+
+  function divergenciaExigeObservacao(divergencia, observacao) {
+    var texto = observacao == null ? '' : String(observacao).trim();
+    return divergencia !== 'N' && texto === '';
+  }
+
+  function embalagemInicial() {
+    return 'NA';
+  }
+
+  function rotuloItem(codigo, descricao, controle) {
+    var base = codigo + ' — ' + descricao;
+    var valor = controle == null ? '' : String(controle).trim();
+    if (!valor) return base;
+    return base + ' | Controle: ' + valor;
+  }
+
+  function payloadSemCamposDescartados(campos) {
+    var saida = {};
+    var chave;
+    for (chave in campos) {
+      if (Object.prototype.hasOwnProperty.call(campos, chave) && !CAMPOS_DESCARTADOS[chave]) {
+        saida[chave] = campos[chave];
+      }
+    }
+    return saida;
+  }
+
+  function travaVigente(trava, codUsu) {
+    if (trava == null) return 'livre';
+    if (String(trava.CODUSU) === String(codUsu)) return 'minha';
+    return 'ocupada';
+  }
+
+  return {
+    statusAposInspecao: statusAposInspecao,
+    statusItem: statusItem,
+    gravaStatusItem: gravaStatusItem,
+    pendenteLinha: pendenteLinha,
+    entraNoSaldo: entraNoSaldo,
+    pcfiAtiva: pcfiAtiva,
+    escolhaInspecao: escolhaInspecao,
+    divergenciaExigeObservacao: divergenciaExigeObservacao,
+    embalagemInicial: embalagemInicial,
+    rotuloItem: rotuloItem,
+    payloadSemCamposDescartados: payloadSemCamposDescartados,
+    travaVigente: travaVigente
+  };
+}));
