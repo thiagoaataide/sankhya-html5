@@ -7,7 +7,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PCFI - Conferência de Pedidos de Compra</title>
+    <link rel="preload" href="${BASE_FOLDER}/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css">
+    <script src="${BASE_FOLDER}/javascript/parameter-drawer-guard.js"></script>
     
     <snk:load />
     
@@ -20,31 +22,44 @@
         <div>
             <p class="eyebrow">PCFI</p>
             <h1 id="pageTitle">Pedidos de Compra Pendentes</h1>
-            <p id="pageSubtitle">Selecione um pedido para iniciar a conferência.</p>
+            <p id="pageSubtitle">A grade mostra só as ordens do seu CR e, quando houver, da TOP configurada.</p>
         </div>
-        <div class="topbar-actions">
-            <button id="btnVoltar" class="btn btn-ghost hidden" type="button" hidden>Voltar</button>
-            <button id="btnAtualizar" class="btn btn-secondary" type="button">Atualizar</button>
+        <div class="topbar-aside">
+            <div class="topbar-actions">
+                <button id="btnVoltar" class="btn btn-ghost hidden" type="button" hidden>Voltar</button>
+                <button id="btnAtualizar" class="btn btn-secondary" type="button">Atualizar</button>
+            </div>
+            <img class="brand-get" src="${BASE_FOLDER}/Logo_Get.jpeg" alt="GET! Grupo" width="148" height="48">
         </div>
     </header>
 
     <main id="main-content">
         <section id="viewLista" class="view">
-            <div class="summary-grid">
-                <article class="summary-card"><span>Pedidos</span><strong id="sumPedidos">0</strong></article>
-                <article class="summary-card"><span>Itens pendentes</span><strong id="sumItens">0</strong></article>
-                <article class="summary-card"><span>Quantidade pendente</span><strong id="sumQtd">0</strong></article>
+            <div class="fases" role="group" aria-label="Fases do recebimento">
+                <button class="fase" type="button" data-fase="conferencia" aria-pressed="false"><span>Conferência</span><strong id="faseConferencia">0</strong><small>Ordens sem PCFI. Contar, informar a nota e gravar.</small></button>
+                <button class="fase" type="button" data-fase="inspecao" aria-pressed="false"><span>Inspeção</span><strong id="faseInspecao">0</strong><small>Aguardando qualidade. Embalagem, divergência e foto.</small></button>
+                <button class="fase" type="button" data-fase="aprovacao" aria-pressed="false"><span>Aprovação</span><strong id="faseAprovacao">0</strong><small>Divergência já registrada.</small></button>
             </div>
             <div class="panel">
                 <div class="panel-head">
-                    <div><h2>Ordens de compra</h2></div>
-                    <label for="buscaPedidos">Buscar pedidos</label>
-                    <input id="buscaPedidos" class="search" name="buscaPedidos" type="search" autocomplete="off" placeholder="Buscar OC, fornecedor ou centro…">
+                    <h2>Ordens de compra</h2>
+                    <div class="busca-pedido">
+                        <label for="buscaPedidos">Buscar pedidos:</label>
+                        <input id="buscaPedidos" class="search" name="buscaPedidos" type="search" autocomplete="off" placeholder="Buscar OC, fornecedor ou centro…">
+                        <button id="btnSolicitarPrioridade" class="btn btn-secondary" type="button" hidden title="Selecione a ordem na grade e solicite a prioridade">Solicitar prioridade</button>
+                    </div>
                 </div>
+                <form id="filtrosTela" class="filters">
+                    <label for="filtroEmpresa">Empresa<select id="filtroEmpresa" name="filtroEmpresa"><option value="">Todas</option></select></label>
+                    <label for="filtroInicio">Data inicial<input id="filtroInicio" name="filtroInicio" type="date"></label>
+                    <label for="filtroFim">Data final<input id="filtroFim" name="filtroFim" type="date"></label>
+                    <label for="filtroFornecedor">Fornecedor<input id="filtroFornecedor" name="filtroFornecedor" type="search" autocomplete="off" placeholder="Nome ou código"></label>
+                    <label for="filtroNu">Nº único da OC<input id="filtroNu" name="filtroNu" type="search" autocomplete="off" placeholder="OC ou NU"></label>
+                </form>
                 <div class="table-wrap">
                     <table>
-                        <colgroup><col><col><col><col><col><col><col><col><col><col></colgroup>
-                        <thead><tr><th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Empresa</th><th>Fornecedor</th><th>CR</th><th>Qtd. pendente</th><th>Status atual</th><th>Conferência</th></tr></thead>
+                        <colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>
+                        <thead><tr><th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Empresa</th><th>Fornecedor</th><th>CR</th><th>Qtd. Itens</th><th>Qtd.</th><th>Qtd. pendente</th><th>PCFI</th><th>Status</th><th>Entrada</th><th class="col-conf">Conferência</th></tr></thead>
                         <tbody id="pedidosBody"></tbody>
                     </table>
                 </div>
@@ -58,13 +73,15 @@
         </section>
 
         <section id="viewPcfis" class="view hidden" hidden>
-            <div id="ocContextPcfis" class="context-card"></div>
             <div class="panel">
+                <div id="ocContextPcfis" class="context-card"></div>
                 <div class="panel-head"><div><h2>PCFIs da ordem de compra</h2><p>Selecione a PCFI e a etapa disponível.</p></div></div>
                 <div id="pcfisContainer" class="pcfi-list"></div>
             </div>
             <div class="footer-actions"><button id="btnVoltarPcfis" class="btn btn-ghost" type="button">Voltar</button></div>
         </section>
+
+        <section id="viewEscolhaInspecao" class="view hidden" hidden></section>
 
         <section id="viewConferencia" class="view hidden" hidden>
             <form id="formConferencia" aria-labelledby="tituloConferencia">
@@ -73,15 +90,32 @@
                 <div class="section-title"><div><h2 id="tituloConferencia">Identificação do recebimento</h2><p id="subtituloConferencia">O número da nota fiscal é obrigatório.</p></div><span id="qualBadge" class="badge"></span></div>
                 <fieldset id="dadosRecebimento" class="form-grid">
                     <legend>Dados do recebimento</legend>
-                    <label class="field"><span>Número da nota fiscal *</span><input id="numNotaNf" name="numNotaNf" type="text" maxlength="20" autocomplete="off" required></label>
-                    <label class="field field-wide"><span>Observação geral</span><textarea id="obsGeral" name="obsGeral" rows="2" maxlength="4000" autocomplete="off"></textarea></label>
+                    <div class="nf-linha">
+                        <label class="field nf"><span>Nota Fiscal *</span><input id="numNotaNf" name="numNotaNf" type="text" maxlength="20" inputmode="numeric" autocomplete="off" spellcheck="false" required></label>
+                        <label class="field serie"><span>Série *</span><input id="serieNota" name="serieNota" type="text" maxlength="20" autocomplete="off" spellcheck="false" required></label>
+                    </div>
+                    <label class="field"><span>Observação</span><textarea id="obsGeral" name="obsGeral" rows="2" maxlength="4000" autocomplete="off"></textarea></label>
                 </fieldset>
             </div>
             <fieldset class="item-group">
                 <legend>Itens da conferência</legend>
                 <div id="itensContainer" aria-live="polite" aria-busy="false"></div>
             </fieldset>
-            <div class="footer-actions">
+            <div id="historicoPcfi" class="historico-pcfi" hidden></div>
+            <div id="negativaPcfi" class="callout-negativa" hidden>
+                <p id="negativaPcfiTexto">Confirmar a negativa da PCFI inteira? Todos os itens ficam negados e o status permanece N.</p>
+                <label for="motivoNegativa">Motivo da negativa<textarea id="motivoNegativa" name="motivoNegativa" rows="3" maxlength="500" required></textarea></label>
+                <div class="footer-actions">
+                    <button id="btnConfirmarNegativa" class="btn btn-danger" type="button">Confirmar negativa</button>
+                    <button id="btnCancelarNegativa" class="btn btn-ghost" type="button">Voltar</button>
+                </div>
+            </div>
+            <div id="avisoSalvar" class="aviso-salvar" role="alert" hidden>
+                <p id="avisoSalvarTexto"></p>
+                <button id="btnCorrigirAviso" type="button">Corrigir</button>
+            </div>
+            <div id="acoesConferencia" class="footer-actions">
+                <button id="btnNegar" class="btn btn-danger" type="button">Negar PCFI</button>
                 <button id="btnCancelar" class="btn btn-ghost" type="button">Cancelar</button>
                 <button id="btnSalvar" class="btn btn-primary" type="button">Salvar conferência</button>
             </div>
@@ -107,10 +141,9 @@
 <div id="modalQualidade" class="modal-qualidade hidden" role="dialog" aria-modal="true" aria-labelledby="modalQualidadeTitulo" aria-describedby="modalQualidadeMensagem" hidden>
     <div class="modal-qualidade-card" role="document">
         <h2 id="modalQualidadeTitulo">Finalizar conferência de qualidade</h2>
-        <p id="modalQualidadeMensagem">Selecione o resultado. As aprovações seguem para a análise fiscal.</p>
+        <p id="modalQualidadeMensagem">A divergência leva para Aguardando Aprovação Técnica. Sem divergência, a PCFI conclui. Aprovado com ressalva não existe.</p>
         <div class="modal-qualidade-actions">
-            <button id="btnQualidadeAprovar" class="btn btn-primary" type="button">Aprovado</button>
-            <button id="btnQualidadeRessalva" class="btn btn-secondary" type="button">Aprovado com ressalva</button>
+            <button id="btnQualidadeAprovar" class="btn btn-primary" type="button">Concluir</button>
             <button id="btnQualidadeNegar" class="btn btn-danger" type="button">Negado</button>
             <button id="btnQualidadeCancelar" class="btn btn-ghost" type="button">Cancelar</button>
         </div>
@@ -143,22 +176,32 @@
 <div id="data-root" hidden aria-hidden="true">
     <div id="data-pedidos">
         <c:forEach items="${pcfiPedidosApp.rows}" var="row">
-            <span class="data-pedido" data-nunota="<c:out value='${row.NUNOTA}'/>" data-numnota="<c:out value='${row.NUMNOTA}'/>" data-op="<c:out value='${row.OP}'/>" data-dtneg="<c:out value='${row.DTNEG}'/>" data-dtprevent="<c:out value='${row.DTPREVENT}'/>" data-codemp="<c:out value='${row.CODEMP}'/>" data-codparc="<c:out value='${row.CODPARC}'/>" data-nomeparc="<c:out value='${row.NOMEPARC}'/>" data-codcencus="<c:out value='${row.CODCENCUS}'/>" data-descr-cr="<c:out value='${row.DESCRCR}'/>" data-qtd-itens="<c:out value='${row.QTD_ITENS}'/>" data-qtd-pendente="<c:out value='${row.QTD_PENDENTE}'/>" data-qtd-saldo="<c:out value='${row.QTD_SALDO}'/>" data-qtd-pcfi="<c:out value='${row.QTD_PCFI}'/>" data-qualpelconf="<c:out value='${row.QUALPELCONF}'/>" data-codusu-logado="<c:out value='${row.CODUSULOGADO}'/>" data-pode-prioridade="<c:out value='${row.PODEPRIORIDADE}'/>" data-pode-qtde="<c:out value='${row.PODEQTDE}'/>" data-pode-qual="<c:out value='${row.PODEQUAL}'/>" data-pode-fisc="<c:out value='${row.PODEFISC}'/>" data-status-oc="<c:out value='${row.STATUSOC}'/>" data-status-cor="<c:out value='${row.STATUSCOR}'/>"></span>
+            <span class="data-pedido" data-nunota="<c:out value='${row.NUNOTA}'/>" data-numnota="<c:out value='${row.NUMNOTA}'/>" data-op="<c:out value='${row.OP}'/>" data-dtneg="<c:out value='${row.DTNEG}'/>" data-dtprevent="<c:out value='${row.DTPREVENT}'/>" data-codemp="<c:out value='${row.CODEMP}'/>" data-razao-social="<c:out value='${row.RAZAOSOCIAL}'/>" data-nupcfis="<c:out value='${row.NUPCFIS}'/>" data-codparc="<c:out value='${row.CODPARC}'/>" data-nomeparc="<c:out value='${row.NOMEPARC}'/>" data-codcencus="<c:out value='${row.CODCENCUS}'/>" data-descr-cr="<c:out value='${row.DESCRCR}'/>" data-qtd-itens="<c:out value='${row.QTD_ITENS}'/>" data-qtd-total="<c:out value='${row.QTD_TOTAL}'/>" data-qtd-pendente="<c:out value='${row.QTD_PENDENTE}'/>" data-qtd-saldo="<c:out value='${row.QTD_SALDO}'/>" data-qtd-pcfi="<c:out value='${row.QTD_PCFI}'/>" data-qualpelconf="<c:out value='${row.QUALPELCONF}'/>" data-codusu-logado="<c:out value='${row.CODUSULOGADO}'/>" data-pode-prioridade="<c:out value='${row.PODEPRIORIDADE}'/>" data-pode-qtde="<c:out value='${row.PODEQTDE}'/>" data-pode-qual="<c:out value='${row.PODEQUAL}'/>" data-pode-fisc="<c:out value='${row.PODEFISC}'/>" data-status-oc="<c:out value='${row.STATUSOC}'/>" data-entrada="<c:out value='${row.ENTRADA}'/>" data-status-cor="<c:out value='${row.STATUSCOR}'/>"></span>
         </c:forEach>
     </div>
     <div id="data-pcfis">
         <c:forEach items="${pcfiRegistrosApp.rows}" var="row">
-            <span class="data-pcfi" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-nunotaoc="<c:out value='${row.NUNOTAOC}'/>" data-numnotanf="<c:out value='${row.NUMNOTANF}'/>" data-statuspcfi="<c:out value='${row.STATUSPCFI}'/>" data-statusqual="<c:out value='${row.STATUSQUAL}'/>" data-statusfiscal="<c:out value='${row.STATUSFISCAL}'/>" data-prioridade="<c:out value='${row.PRIORIDADE}'/>" data-entregaparcial="<c:out value='${row.ENTREGAPARCIAL}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>"></span>
+            <span class="data-pcfi" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-nunotaoc="<c:out value='${row.NUNOTAOC}'/>" data-numnotanf="<c:out value='${row.NUMNOTANF}'/>" data-numserie="<c:out value='${row.NUMSERIE}'/>" data-statuspcfi="<c:out value='${row.STATUSPCFI}'/>" data-prioridade="<c:out value='${row.PRIORIDADE}'/>" data-entregaparcial="<c:out value='${row.ENTREGAPARCIAL}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>"></span>
         </c:forEach>
     </div>
     <div id="data-itens">
         <c:forEach items="${pcfiItensApp.rows}" var="row">
-            <span class="data-item" data-nunota="<c:out value='${row.NUNOTA}'/>" data-sequencia="<c:out value='${row.SEQUENCIA}'/>" data-codprod="<c:out value='${row.CODPROD}'/>" data-descrprod="<c:out value='${row.DESCRPROD}'/>" data-codvol="<c:out value='${row.CODVOL}'/>" data-qtdneg="<c:out value='${row.QTDNEG}'/>" data-qtdpendente="<c:out value='${row.QTDPENDENTE}'/>" data-qtdentregue="<c:out value='${row.QTDENTREGUE}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>"></span>
+            <span class="data-item" data-nunota="<c:out value='${row.NUNOTA}'/>" data-sequencia="<c:out value='${row.SEQUENCIA}'/>" data-codprod="<c:out value='${row.CODPROD}'/>" data-descrprod="<c:out value='${row.DESCRPROD}'/>" data-codvol="<c:out value='${row.CODVOL}'/>" data-qtdneg="<c:out value='${row.QTDNEG}'/>" data-qtdpendente="<c:out value='${row.QTDPENDENTE}'/>" data-qtdentregue="<c:out value='${row.QTDENTREGUE}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>" data-controle="<c:out value='${row.CONTROLE}'/>" data-tipcontest="<c:out value='${row.TIPCONTEST}'/>" data-titcontest="<c:out value='${row.TITCONTEST}'/>"></span>
+        </c:forEach>
+    </div>
+    <div id="data-opcoes-status">
+        <c:forEach items="${pcfiOpcoesStatusApp.rows}" var="row">
+            <span class="data-opcao-status" data-valor="<c:out value='${row.VALOR}'/>" data-opcao="<c:out value='${row.OPCAO}'/>"></span>
         </c:forEach>
     </div>
     <div id="data-itens-pcfi">
         <c:forEach items="${pcfiItensRegistradosApp.rows}" var="row">
-            <span class="data-item-pcfi" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-seqpcfiitem="<c:out value='${row.SEQPCFIITEM}'/>" data-nunota="<c:out value='${row.NUNOTAOC}'/>" data-sequencia="<c:out value='${row.SEQITEMOC}'/>" data-codprod="<c:out value='${row.CODPROD}'/>" data-qtdrecebida="<c:out value='${row.QTDRECEBIDA}'/>" data-improprio="<c:out value='${row.IMPROPRIO}'/>" data-qtdimpropria="<c:out value='${row.QTDIMPROPRIA}'/>" data-divergencia="<c:out value='${row.DIVERGENCIA}'/>" data-embalagem="<c:out value='${row.EMBALAGEM}'/>" data-materiaprima="<c:out value='${row.MATERIAPRIMA}'/>" data-bem="<c:out value='${row.BEM}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>"></span>
+            <span class="data-item-pcfi" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-seqpcfiitem="<c:out value='${row.SEQPCFIITEM}'/>" data-nunota="<c:out value='${row.NUNOTAOC}'/>" data-sequencia="<c:out value='${row.SEQITEMOC}'/>" data-codprod="<c:out value='${row.CODPROD}'/>" data-controle="<c:out value='${row.CONTROLE}'/>" data-qtdrecebida="<c:out value='${row.QTDRECEBIDA}'/>" data-improprio="<c:out value='${row.IMPROPRIO}'/>" data-qtdimpropria="<c:out value='${row.QTDIMPROPRIA}'/>" data-divergencia="<c:out value='${row.DIVERGENCIA}'/>" data-statusitem="<c:out value='${row.STATUSITEM}'/>" data-embalagem="<c:out value='${row.EMBALAGEM}'/>" data-materiaprima="<c:out value='${row.MATERIAPRIMA}'/>" data-bem="<c:out value='${row.BEM}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>"></span>
+        </c:forEach>
+    </div>
+    <div id="data-travas">
+        <c:forEach items="${pcfiTravasApp.rows}" var="row">
+            <span class="data-trava" data-nuloc="<c:out value='${row.NULOC}'/>" data-nunotaoc="<c:out value='${row.NUNOTAOC}'/>" data-etapa="<c:out value='${row.ETAPA}'/>" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-codusu="<c:out value='${row.CODUSU}'/>"></span>
         </c:forEach>
     </div>
 </div>
