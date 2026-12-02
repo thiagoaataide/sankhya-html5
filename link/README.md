@@ -20,30 +20,32 @@ O JavaScript expõe `window.saveRecords()` como wrapper do serviço `CRUDService
 2. cada `AD_PCFIITE`, capturando sua `SEQUENCIA` automática;
 3. `AD_PCFILOT` e `AD_PCFIPAT`, usando `foreignKey` com as chaves do item.
 
-Na Qualidade, **Aprovado** e **Aprovado com ressalva** gravam,
-respectivamente, `STATUSQUAL = 'A'` e `STATUSQUAL = 'R'`. Ambos seguem para a
-Fiscal com `STATUSPCFI = 'F'` e `STATUSFISCAL = 'P'`. **Negado** grava
-`STATUSQUAL = 'N'`, `STATUSPCFI = 'N'` e `STATUSFISCAL = 'C'`, encerrando a
-PCFI sem etapa fiscal. Quando executa somente quantidade, o processo segue
-para `STATUSPCFI = 'Q'` e qualidade pendente.
+A conferência não abre a etapa fiscal. Quantidade gravada segue para
+`STATUSPCFI = 'Q'`. Na qualidade, divergência do item grava `STATUSPCFI = 'A'`
+(Aguardando Aprovação Técnica). Sem divergência, ou depois de **Aprovar e concluir**,
+grava `STATUSPCFI = 'C'` e sinaliza o fiscal com `STATUSFISCAL = 'P'`.
+Aprovado com ressalva não existe. **Negar PCFI** exige motivo, vale para a PCFI
+inteira e grava `STATUSPCFI = 'N'`, que permanece negado. O histórico dessas
+passagens fica em `AD_PCFI.OBSERVACAO`, depois do marcador `[[PCFI]]`.
 
 ## Foto do item
 
-Na conferência de Quantidade, cada item permite capturar uma imagem pela câmera
-do dispositivo. A foto é enviada como Anexo do Sistema para `AD_PCFIITE`, com a chave
-`NUPCFI_SEQUENCIA_AD_PCFIITE`. A ação agendada Java
+Na conferência de quantidade, cada item envia uma foto. Na inspeção, um item com
+divergência de especificação ou ambas envia até dez fotos. O arquivo segue como
+Anexo do Sistema de `AD_PCFIITE`, com a chave `NUPCFI_SEQUENCIA_AD_PCFIITE` e a
+descrição `Foto PCFI C` ou `Foto PCFI I`. A ação agendada
 `AcoesAgendadas.PCFI.SincronizaImagemPcfiAgendada` lê o arquivo no repositório
-de anexos e grava o conteúdo binário no campo `AD_PCFIITE.IMAGEM`.
+de anexos e grava uma linha em `AD_PCFIIMG`, com a imagem e a etapa.
 
 As chaves automáticas são extraídas de `responseBody.entities.entity`. O serviço é chamado mais de uma vez e não forma uma transação única entre cabeçalho e filhos. Se houver falha após a criação do cabeçalho, consulte o PCFI informado na mensagem antes de repetir o lançamento.
 
 ## Filtros
 
-- Empresa: obrigatório e múltiplo;
-- Data inicial e final: obrigatórias;
-- Fornecedor: opcional.
+Os filtros de empresa, período, fornecedor e número único ficam na própria tela.
+O gadget não declara parâmetros de prompt. A grade carrega só as ordens do CR
+do usuário logado e, quando a configuração tem TOP, somente essa TOP.
 
-Pedidos sem configuração ativa em `AD_PCFICFG` não são apresentados.
+Pedidos sem configuração ativa em `AD_PCFICFG` para o usuário não são apresentados.
 
 ## Implantação
 
@@ -78,10 +80,11 @@ Os recursos usam `${BASE_FOLDER}` nas pastas `css/` e `javascript/`, conforme o 
 ### Sincronização assíncrona da imagem
 
 O anexo pode ser criado antes de o arquivo físico estar disponível. A ação
-agendada processa somente itens com BLOB nulo, sem bloquear a PCFI quando o
-arquivo ainda não existe.
+agendada deixa o anexo para a próxima execução quando o arquivo ainda não existe
+e não bloqueia a PCFI por isso.
 
-O processamento definitivo é feito pela ação agendada
+O processamento é feito pela ação agendada
 `AcoesAgendadas.PCFI.SincronizaImagemPcfiAgendada`, em lote de até 50 registros.
-O evento Java legado `AtualizaImagemItemPcfi` não precisa ser cadastrado para
-este fluxo.
+Cada anexo gera uma linha em `AD_PCFIIMG`. Um anexo já copiado, identificado por
+`NUATTACH`, não é inserido de novo. O evento `AtualizaImagemItemPcfi` não grava
+imagem e não precisa ser cadastrado.
