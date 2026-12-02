@@ -212,6 +212,14 @@ test('combinaStatus AI does not match an order that is only C', function () {
   assert.equal(regras.combinaStatus('AI', ['C']), false);
 });
 
+test('fraseRecebido compares 220 PC received with the order of 320 PC', function () {
+  assert.equal(regras.fraseRecebido(220, 320, 'PC'), 'Recebido na conferência: 220 PC de 320 PC.');
+});
+
+test('fraseRecebido compares 10 UN received with the order of 16 UN', function () {
+  assert.equal(regras.fraseRecebido(10, 16, 'UN'), 'Recebido na conferência: 10 UN de 16 UN.');
+});
+
 test('pendentePcfi is 0 when a line of 16 has 16 received in C', function () {
   assert.equal(regras.pendentePcfi([
     { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'C' }] }

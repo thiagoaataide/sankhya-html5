@@ -114,6 +114,10 @@
     return false;
   }
 
+  function fraseRecebido(qtdRecebida, qtdPedido, unidade) {
+    return 'Recebido na conferência: ' + qtdRecebida + ' ' + unidade + ' de ' + qtdPedido + ' ' + unidade + '.';
+  }
+
   function pendentePcfi(linhas) {
     var total = 0;
     var i, linha;
@@ -152,6 +156,7 @@
     travaVigente: travaVigente,
     podeAbrirConferencia: podeAbrirConferencia,
     combinaStatus: combinaStatus,
+    fraseRecebido: fraseRecebido,
     pendentePcfi: pendentePcfi,
     itensAcimaDaOrdem: itensAcimaDaOrdem
   };
