@@ -3,12 +3,21 @@
 ## Decisions
 
 - A sincronização da foto será feita por Anexo do Sistema → evento Java →
-  `AD_PCFIITE.IMAGEM`.
+  `AD_PCFIITE.IMAGEM`. **Status:** superseded by AD-001
 - O evento não deve bloquear a PCFI por indisponibilidade momentânea do arquivo.
+  **Status:** superseded by AD-001
 - O HTML5 usará `CRUDServiceProvider.saveRecord` para reacionar o evento de
-  `AnexoSistema`, sem criar um SP customizado.
+  `AnexoSistema`, sem criar um SP customizado. **Status:** superseded by AD-001
 - O campo neutro utilizado para reacionar o evento será `DESCRICAO`, preservando
-  o valor `Foto PCFI`.
+  o valor `Foto PCFI`. **Status:** superseded by AD-001
+
+### AD-001
+- **Decision**: A foto da PCFI entra como Anexo do Sistema em `AD_PCFIITE` e a ação agendada `AcoesAgendadas.PCFI.SincronizaImagemPcfiAgendada` copia o binário para `AD_PCFIIMG`, uma linha por anexo, com a etapa. `AD_PCFIITE.IMAGEM` deixa de existir. O evento `AtualizaImagemItemPcfi` não grava imagem.
+- **Reason**: Um campo único não guarda várias fotos de inspeção, e o ambiente ainda é de teste.
+- **Trade-off**: A grade do item só mostra a foto depois que a ação roda. Anexos antigos com descrição `Foto PCFI`, sem etapa, não são migrados.
+- **Scope**: Dashboard PCFI em `link/` e a ação em `C:\projetos\GET_LINK`.
+- **Date**: 2026-12-02
+- **Status**: active
 - A Apuração de Faturas segue no gadget HTML5 mais rotinas Java em
   `C:\projetos\GET_FACILITA` (`Acoes.apuracao`), chamadas por
   `ActionButtonsSP.executeJava`. O add-on
