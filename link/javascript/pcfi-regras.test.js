@@ -192,6 +192,31 @@ test('podeAbrirConferencia is true when one of two lines is still uncovered', fu
   ]), true);
 });
 
+test('pendentePcfi is 0 when a line of 16 has 16 received in C', function () {
+  assert.equal(regras.pendentePcfi([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'C' }] }
+  ]), 0);
+});
+
+test('pendentePcfi is 16 when the received 16 are cancelled', function () {
+  assert.equal(regras.pendentePcfi([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'CA' }] }
+  ]), 16);
+});
+
+test('pendentePcfi is -4 when a line of 16 has 20 received in C', function () {
+  assert.equal(regras.pendentePcfi([
+    { qtdPedido: 16, recebidos: [{ qtd: 20, status: 'C' }] }
+  ]), -4);
+});
+
+test('pendentePcfi sums lines of 16 with 10 received and 8 with none', function () {
+  assert.equal(regras.pendentePcfi([
+    { qtdPedido: 16, recebidos: [{ qtd: 10, status: 'AI' }] },
+    { qtdPedido: 8, recebidos: [] }
+  ]), 14);
+});
+
 test('itensAcimaDaOrdem returns the line when typed quantity alone exceeds the order', function () {
   var linha = { seq: 1, qtdPedido: 16, qtdDigitada: 20, recebidos: [] };
   assert.deepEqual(regras.itensAcimaDaOrdem([linha]), [linha]);

@@ -103,6 +103,17 @@
     return false;
   }
 
+  function pendentePcfi(linhas) {
+    var total = 0;
+    var i, linha;
+    linhas = linhas || [];
+    for (i = 0; i < linhas.length; i++) {
+      linha = linhas[i];
+      total += pendenteLinha(linha.qtdPedido, somaNaoCancelada(linha.recebidos));
+    }
+    return total;
+  }
+
   function itensAcimaDaOrdem(linhas) {
     var acima = [];
     var i, linha, soma;
@@ -129,6 +140,7 @@
     payloadSemCamposDescartados: payloadSemCamposDescartados,
     travaVigente: travaVigente,
     podeAbrirConferencia: podeAbrirConferencia,
+    pendentePcfi: pendentePcfi,
     itensAcimaDaOrdem: itensAcimaDaOrdem
   };
 }));
