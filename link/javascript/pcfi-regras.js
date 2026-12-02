@@ -103,6 +103,17 @@
     return false;
   }
 
+  function combinaStatus(filtro, statuses) {
+    var i;
+    if (!filtro) return true;
+    statuses = statuses || [];
+    if (filtro === 'SEM') return statuses.length === 0;
+    for (i = 0; i < statuses.length; i++) {
+      if (statuses[i] === filtro) return true;
+    }
+    return false;
+  }
+
   function pendentePcfi(linhas) {
     var total = 0;
     var i, linha;
@@ -140,6 +151,7 @@
     payloadSemCamposDescartados: payloadSemCamposDescartados,
     travaVigente: travaVigente,
     podeAbrirConferencia: podeAbrirConferencia,
+    combinaStatus: combinaStatus,
     pendentePcfi: pendentePcfi,
     itensAcimaDaOrdem: itensAcimaDaOrdem
   };

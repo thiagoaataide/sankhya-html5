@@ -192,6 +192,26 @@ test('podeAbrirConferencia is true when one of two lines is still uncovered', fu
   ]), true);
 });
 
+test('combinaStatus with empty filter matches a concluded order', function () {
+  assert.equal(regras.combinaStatus('', ['C']), true);
+});
+
+test('combinaStatus SEM matches an order with no PCFI', function () {
+  assert.equal(regras.combinaStatus('SEM', []), true);
+});
+
+test('combinaStatus SEM rejects an order that has a concluded PCFI', function () {
+  assert.equal(regras.combinaStatus('SEM', ['C']), false);
+});
+
+test('combinaStatus C matches an order that also has AI', function () {
+  assert.equal(regras.combinaStatus('C', ['AI', 'C']), true);
+});
+
+test('combinaStatus AI does not match an order that is only C', function () {
+  assert.equal(regras.combinaStatus('AI', ['C']), false);
+});
+
 test('pendentePcfi is 0 when a line of 16 has 16 received in C', function () {
   assert.equal(regras.pendentePcfi([
     { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'C' }] }
