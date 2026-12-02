@@ -57,6 +57,7 @@
                     <label for="filtroFim">Data final<input id="filtroFim" name="filtroFim" type="date" autocomplete="off"></label>
                     <label for="filtroFornecedor">Fornecedor<input id="filtroFornecedor" name="filtroFornecedor" type="search" autocomplete="off" placeholder="Nome ou código…"></label>
                     <label for="filtroNu">Nº único da OC<input id="filtroNu" name="filtroNu" type="search" autocomplete="off" placeholder="OC ou NU…"></label>
+                    <label for="filtroStatus">Status<select id="filtroStatus" name="filtroStatus"><option value="">Todos</option><option value="SEM">Aguardando Conferência</option><option value="AI">Aguardando Inspeção</option><option value="AT">Aguardando Aprovação Técnica</option><option value="C">Concluído</option><option value="N">Negado</option></select></label>
                 </form>
                 <div class="table-wrap">
                     <table>
