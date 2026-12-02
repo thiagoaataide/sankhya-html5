@@ -60,8 +60,8 @@
                 </form>
                 <div class="table-wrap">
                     <table>
-                        <colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>
-                        <thead><tr><th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Empresa</th><th>Fornecedor</th><th>CR</th><th>Qtd. Itens</th><th>Qtd.</th><th>Qtd. pendente</th><th>PCFI</th><th>Status</th><th>Entrada</th><th class="col-conf">Conferência</th></tr></thead>
+                        <colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>
+                        <thead><tr><th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Empresa</th><th>Fornecedor</th><th>CR</th><th>Qtd. Itens</th><th>Qtd.</th><th>Qtd. pendente</th><th>Qtd. pendente PCFI</th><th>PCFI</th><th>Status</th><th>Entrada</th><th class="col-conf">Conferência</th></tr></thead>
                         <tbody id="pedidosBody"></tbody>
                     </table>
                 </div>
