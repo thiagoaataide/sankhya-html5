@@ -82,6 +82,39 @@
     return 'ocupada';
   }
 
+  function somaNaoCancelada(recebidos) {
+    var total = 0;
+    var i, item;
+    recebidos = recebidos || [];
+    for (i = 0; i < recebidos.length; i++) {
+      item = recebidos[i];
+      if (item && item.status !== 'CA') total += Number(item.qtd) || 0;
+    }
+    return total;
+  }
+
+  function podeAbrirConferencia(linhas) {
+    var i, linha;
+    if (!linhas || !linhas.length) return false;
+    for (i = 0; i < linhas.length; i++) {
+      linha = linhas[i];
+      if (pendenteLinha(linha.qtdPedido, somaNaoCancelada(linha.recebidos)) > 0) return true;
+    }
+    return false;
+  }
+
+  function itensAcimaDaOrdem(linhas) {
+    var acima = [];
+    var i, linha, soma;
+    linhas = linhas || [];
+    for (i = 0; i < linhas.length; i++) {
+      linha = linhas[i];
+      soma = somaNaoCancelada(linha.recebidos) + (Number(linha.qtdDigitada) || 0);
+      if (soma > Number(linha.qtdPedido)) acima.push(linha);
+    }
+    return acima;
+  }
+
   return {
     statusAposInspecao: statusAposInspecao,
     statusItem: statusItem,
@@ -94,6 +127,8 @@
     embalagemInicial: embalagemInicial,
     rotuloItem: rotuloItem,
     payloadSemCamposDescartados: payloadSemCamposDescartados,
-    travaVigente: travaVigente
+    travaVigente: travaVigente,
+    podeAbrirConferencia: podeAbrirConferencia,
+    itensAcimaDaOrdem: itensAcimaDaOrdem
   };
 }));

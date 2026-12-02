@@ -147,3 +147,56 @@ test('travaVigente same CODUSU is minha and other CODUSU is ocupada', function (
   assert.equal(regras.travaVigente({ CODUSU: 7 }, '7'), 'minha');
   assert.equal(regras.travaVigente({ CODUSU: 7 }, 8), 'ocupada');
 });
+
+test('podeAbrirConferencia is true when a line of 16 has 10 received', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 10, status: 'AI' }] }
+  ]), true);
+});
+
+test('podeAbrirConferencia is false when the only line of 16 is already received', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'AI' }] }
+  ]), false);
+});
+
+test('podeAbrirConferencia is false when received quantity is already above the order', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 20, status: 'C' }] }
+  ]), false);
+});
+
+test('podeAbrirConferencia ignores cancelled quantity', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'CA' }] }
+  ]), true);
+});
+
+test('podeAbrirConferencia is true when one of two lines is still uncovered', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'AI' }] },
+    { qtdPedido: 4, recebidos: [{ qtd: 1, status: 'N' }] }
+  ]), true);
+});
+
+test('itensAcimaDaOrdem returns the line when typed quantity alone exceeds the order', function () {
+  var linha = { seq: 1, qtdPedido: 16, qtdDigitada: 20, recebidos: [] };
+  assert.deepEqual(regras.itensAcimaDaOrdem([linha]), [linha]);
+});
+
+test('itensAcimaDaOrdem returns the line when saved plus typed quantity exceeds the order', function () {
+  var acima = { seq: 1, qtdPedido: 16, qtdDigitada: 10, recebidos: [{ qtd: 10, status: 'AI' }] };
+  assert.deepEqual(regras.itensAcimaDaOrdem([acima]), [acima]);
+});
+
+test('itensAcimaDaOrdem omits the line that stays within the order', function () {
+  var dentro = { seq: 2, qtdPedido: 16, qtdDigitada: 6, recebidos: [{ qtd: 10, status: 'AI' }] };
+  assert.deepEqual(regras.itensAcimaDaOrdem([dentro]), []);
+});
+
+test('itensAcimaDaOrdem returns an empty list when no line exceeds the order', function () {
+  assert.deepEqual(regras.itensAcimaDaOrdem([
+    { seq: 1, qtdPedido: 16, qtdDigitada: 6, recebidos: [{ qtd: 10, status: 'AI' }] },
+    { seq: 2, qtdPedido: 8, qtdDigitada: 8, recebidos: [] }
+  ]), []);
+});
