@@ -172,6 +172,19 @@ test('podeAbrirConferencia ignores cancelled quantity', function () {
   ]), true);
 });
 
+test('podeAbrirConferencia is false when the only line of 16 is covered by a concluded PCFI', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'C' }] }
+  ]), false);
+});
+
+test('podeAbrirConferencia is true when one line is covered by C and another has no receipt', function () {
+  assert.equal(regras.podeAbrirConferencia([
+    { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'C' }] },
+    { qtdPedido: 8, recebidos: [] }
+  ]), true);
+});
+
 test('podeAbrirConferencia is true when one of two lines is still uncovered', function () {
   assert.equal(regras.podeAbrirConferencia([
     { qtdPedido: 16, recebidos: [{ qtd: 16, status: 'AI' }] },
