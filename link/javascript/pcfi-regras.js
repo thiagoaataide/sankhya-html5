@@ -103,9 +103,10 @@
     return false;
   }
 
-  function combinaStatus(filtro, statuses) {
+  function combinaStatus(filtro, statuses, entrada) {
     var i;
     if (!filtro) return true;
+    if (filtro === 'LIBPARC') return entrada === 'Liberada parcial';
     statuses = statuses || [];
     if (filtro === 'SEM') return statuses.length === 0;
     for (i = 0; i < statuses.length; i++) {
@@ -141,6 +142,65 @@
     return acima;
   }
 
+  function mesmoUsuario(usuarioLogado, usuarioContagem) {
+    var logado = parseInt(usuarioLogado, 10);
+    var contagem = parseInt(usuarioContagem, 10);
+    if (isNaN(logado) || isNaN(contagem)) return false;
+    return logado === contagem;
+  }
+
+  function podeCorrigirContagem(status, usuarioLogado, usuarioContagem) {
+    return String(status || '').trim() === 'AI' && mesmoUsuario(usuarioLogado, usuarioContagem);
+  }
+
+  function proximaContagem(maior) {
+    var numero = parseInt(maior, 10);
+    if (isNaN(numero) || numero < 1) return 1;
+    return numero + 1;
+  }
+
+  function fotoExigida(divergencia, qtdRecebida) {
+    return Number(qtdRecebida) > 0 && (divergencia === 'E' || divergencia === 'A');
+  }
+
+  function podeAdicionarFoto(etapa, quantidade) {
+    var qtd = Number(quantidade) || 0;
+    if (etapa === 'QTDE') return qtd < 1;
+    if (etapa === 'QUAL') return qtd < 10;
+    return false;
+  }
+
+  function descricaoAnexo(etapa) {
+    if (etapa === 'QTDE') return 'Foto PCFI C';
+    if (etapa === 'QUAL') return 'Foto PCFI I';
+    return '';
+  }
+
+  function fotosDepoisDaDivergencia(divergencia, fotos) {
+    var lista = fotos || [];
+    if (divergencia === 'E' || divergencia === 'A') return lista.slice();
+    return [];
+  }
+
+  function linhasContagemAnterior(itens, cabecalho, nuContagem) {
+    var pcfi = cabecalho || {};
+    return (itens || []).map(function (item) {
+      var controle = item.CONTROLE == null ? '' : String(item.CONTROLE);
+      return {
+        NUCONTAGEM: nuContagem,
+        NUPCFI: pcfi.NUPCFI,
+        SEQUENCIA: item.SEQPCFIITEM,
+        NUNOTAOC: item.NUNOTA != null ? item.NUNOTA : pcfi.NUNOTAOC,
+        SEQITEMOC: item.SEQUENCIA,
+        CODPROD: item.CODPROD,
+        CONTROLE: controle,
+        QTDRECEBIDA: Number(item.QTDRECEBIDA),
+        CODUSU: pcfi.CODUSUQTDE,
+        DHCONT: pcfi.DHCONCQTDE
+      };
+    });
+  }
+
   return {
     statusAposInspecao: statusAposInspecao,
     statusItem: statusItem,
@@ -158,6 +218,13 @@
     combinaStatus: combinaStatus,
     fraseRecebido: fraseRecebido,
     pendentePcfi: pendentePcfi,
-    itensAcimaDaOrdem: itensAcimaDaOrdem
+    itensAcimaDaOrdem: itensAcimaDaOrdem,
+    podeCorrigirContagem: podeCorrigirContagem,
+    proximaContagem: proximaContagem,
+    linhasContagemAnterior: linhasContagemAnterior,
+    fotoExigida: fotoExigida,
+    podeAdicionarFoto: podeAdicionarFoto,
+    descricaoAnexo: descricaoAnexo,
+    fotosDepoisDaDivergencia: fotosDepoisDaDivergencia
   };
 }));

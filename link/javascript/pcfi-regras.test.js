@@ -212,6 +212,11 @@ test('combinaStatus AI does not match an order that is only C', function () {
   assert.equal(regras.combinaStatus('AI', ['C']), false);
 });
 
+test('combinaStatus LIBPARC matches only Liberada parcial', function () {
+  assert.equal(regras.combinaStatus('LIBPARC', ['C'], 'Liberada parcial'), true);
+  assert.equal(regras.combinaStatus('LIBPARC', ['C'], 'Liberada total'), false);
+});
+
 test('fraseRecebido compares 220 PC received with the order of 320 PC', function () {
   assert.equal(regras.fraseRecebido(220, 320, 'PC'), 'Recebido na conferência: 220 PC de 320 PC.');
 });
@@ -258,6 +263,65 @@ test('itensAcimaDaOrdem returns the line when saved plus typed quantity exceeds 
 test('itensAcimaDaOrdem omits the line that stays within the order', function () {
   var dentro = { seq: 2, qtdPedido: 16, qtdDigitada: 6, recebidos: [{ qtd: 10, status: 'AI' }] };
   assert.deepEqual(regras.itensAcimaDaOrdem([dentro]), []);
+});
+
+test('podeCorrigirContagem is true only for AI and the user who counted', function () {
+  assert.equal(regras.podeCorrigirContagem('AI', 15, '15'), true);
+  assert.equal(regras.podeCorrigirContagem('AI', '15', 16), false);
+  assert.equal(regras.podeCorrigirContagem('AI', '', 15), false);
+  ['C', 'AT', 'N', 'CA', ''].forEach(function (status) {
+    assert.equal(regras.podeCorrigirContagem(status, 15, 15), false);
+  });
+});
+
+test('proximaContagem starts at 1 and then increments', function () {
+  assert.equal(regras.proximaContagem(0), 1);
+  assert.equal(regras.proximaContagem(null), 1);
+  assert.equal(regras.proximaContagem(4), 5);
+});
+
+test('linhasContagemAnterior copies every counted line, including an unchanged quantity', function () {
+  var linhas = regras.linhasContagemAnterior([
+    { SEQPCFIITEM: 1, NUNOTA: 391222, SEQUENCIA: 1, CODPROD: 10, CONTROLE: '', QTDRECEBIDA: 10 },
+    { SEQPCFIITEM: 2, NUNOTA: 391222, SEQUENCIA: 2, CODPROD: 11, CONTROLE: 'L1', QTDRECEBIDA: 4 }
+  ], { NUPCFI: 62, CODUSUQTDE: 15, DHCONCQTDE: '2026-12-02T13:40:00' }, 3);
+  assert.equal(linhas.length, 2);
+  assert.equal(linhas[0].NUCONTAGEM, 3);
+  assert.equal(linhas[1].NUCONTAGEM, 3);
+  assert.equal(linhas[0].QTDRECEBIDA, 10);
+  assert.equal(linhas[0].CONTROLE, '');
+  assert.equal(linhas[0].CODUSU, 15);
+  assert.equal(linhas[0].DHCONT, '2026-12-02T13:40:00');
+  assert.equal(linhas[1].SEQUENCIA, 2);
+  assert.equal(linhas[1].SEQITEMOC, 2);
+  assert.equal(linhas[1].CONTROLE, 'L1');
+});
+
+test('fotoExigida is true only for received items with divergence E or A', function () {
+  assert.equal(regras.fotoExigida('E', 2), true);
+  assert.equal(regras.fotoExigida('A', 1), true);
+  assert.equal(regras.fotoExigida('Q', 2), false);
+  assert.equal(regras.fotoExigida('N', 2), false);
+  assert.equal(regras.fotoExigida('E', 0), false);
+});
+
+test('podeAdicionarFoto allows one conference photo and up to ten inspection photos', function () {
+  assert.equal(regras.podeAdicionarFoto('QTDE', 0), true);
+  assert.equal(regras.podeAdicionarFoto('QTDE', 1), false);
+  assert.equal(regras.podeAdicionarFoto('QUAL', 9), true);
+  assert.equal(regras.podeAdicionarFoto('QUAL', 10), false);
+});
+
+test('descricaoAnexo marks conference and inspection attachments', function () {
+  assert.equal(regras.descricaoAnexo('QTDE'), 'Foto PCFI C');
+  assert.equal(regras.descricaoAnexo('QUAL'), 'Foto PCFI I');
+});
+
+test('fotosDepoisDaDivergencia keeps photos for E and A and clears the others', function () {
+  assert.deepEqual(regras.fotosDepoisDaDivergencia('E', ['a']), ['a']);
+  assert.deepEqual(regras.fotosDepoisDaDivergencia('A', ['a', 'b']), ['a', 'b']);
+  assert.deepEqual(regras.fotosDepoisDaDivergencia('N', ['a']), []);
+  assert.deepEqual(regras.fotosDepoisDaDivergencia('Q', ['a']), []);
 });
 
 test('itensAcimaDaOrdem returns an empty list when no line exceeds the order', function () {
