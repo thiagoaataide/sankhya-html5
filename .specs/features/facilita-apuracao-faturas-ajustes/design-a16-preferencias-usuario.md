@@ -69,7 +69,23 @@ Um único documento por usuário. Alinhado ao `buildUserPreferencesSnapshot()` a
     "sortKey": "numcontrato",
     "sortDirection": 1,
     "manualColumnSort": false
-  }
+  },
+  "layouts": [
+    {
+      "id": "l1",
+      "name": "Auditoria",
+      "padrao": true,
+      "grid": {
+        "columns": { "nuapuracao": true, "valor": true },
+        "pinned": ["nuapuracao"],
+        "order": ["nuapuracao", "numcontrato"],
+        "widths": { "nuapuracao": 120, "numcontrato": 180 },
+        "sortKey": "numcontrato",
+        "sortDirection": 1,
+        "manualColumnSort": false
+      }
+    }
+  ]
 }
 ```
 
@@ -79,7 +95,8 @@ Um único documento por usuário. Alinhado ao `buildUserPreferencesSnapshot()` a
 | `savedAt` | ISO-8601 UTC; preenchido no **cliente** ao montar o snapshot; útil para cache e debug. |
 | `server` | Últimos `P_*` **efetivos** (toolbar + sessão). Gravados quando o usuário **Aplica** ou quando a UI diverge do JSON ao sincronizar com o servidor. |
 | `client` | Filtros locais da grade (não alteram SQL do `dados.jsp`). |
-| `grid` | Colunas visíveis, ordem, pin, larguras (`widths`), paginação, ordenação. |
+| `grid` | Colunas visíveis, ordem, pin, larguras (`widths`), paginação, ordenação. Continua sendo o estado automático da grade. |
+| `layouts` | Opcional. Lista de visões nomeadas. Cada item tem `id`, `name` (máx. 48), `padrao` (apenas um `true`) e `grid` sem `pageSize`. O botão Layout, ao lado de Colunas, grava, aplica e marca o padrão. Na abertura, o item `padrao` cobre o `grid` automático. Ausente a chave, o comportamento anterior permanece. O snapshot automático preserva o array; não o reconstrói a partir da tela. |
 
 **Validação no gadget (antes do save):** JSON parseável; `version === 1`; tamanho máximo acordado; não confiar em validação só no cliente para segurança entre usuários — o CRUD com `CODUSU` em expressão + `key` do usuário logado impede gravar linha de outro.
 

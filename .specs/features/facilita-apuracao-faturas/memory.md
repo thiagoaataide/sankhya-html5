@@ -34,7 +34,7 @@ IDs no gadget: `tdb_partida.jsp`, objeto `FACILITA_APURACAO_FACADE`.
 Um botão só. O texto muda com `CONFIRMADO`.
 
 - Aberto e com valor preenchido no banco (`VALOR` não nulo): grava `CONFIRMADO = S`.
-  **Valor zero (0,00) conta como preenchido** — distinto de `VALOR` nulo.
+  **Valor zero (0,00) e valor negativo (`-50,00`) contam como preenchidos** — distintos de `VALOR` nulo.
   Sem valor (nulo): "Para confirmar uma conta o campo valor deve ser preenchido."
 - Confirmado e usuário com `TSIUSU.BH_NOVAAUDIT = S`: limpa `IDINSTPRN`, `CONFIRMADO`, `AUDITORIAFINALIZADA`, `EMAILENVIADO` e `FATURAMENTOLIBERADO`.
 - Confirmado sem a flag: "Usuário não possui permissão para solicitar nova auditoria."
@@ -58,12 +58,12 @@ Formulário **Dados editáveis** na faixa de detalhe → **Salvar alterações**
 
 | Regra | Onde |
 | --- | --- |
-| Valor permitido ≥ 0, **incluindo 0,00** | Java (`signum() < 0` só barra negativo); gadget desde A9 (2026-10-19) |
+| Valor numérico finito, **incluindo 0,00 e negativo (`-50,00`)** | Gadget e `AtualizarValorVencimento` desde A25 (2026-12-04). Zero continua válido desde A9. Texto que não é número é recusado |
 | Informar ao menos valor ou vencimento | Java e `updateSelectedApuracao` em `script.js` |
 | Exibir zero no campo | `valorRaw` em `readDetail` + `formatValorForInput`; não usar truthiness em `0` |
 | Payload | `VALOR` enviado só se o campo mudou; vazio explícito (`""`) grava **nulo** no banco (botão 77 atualizado) |
 | Valor nulo | Limpar o valor e salvar grava **nulo** em `BH_FACAPU.VALOR` via `prepareToUpdate().set("VALOR", null)` em `AtualizarValorVencimento` (republicar jar `GET_FACILITA`). O gadget envia `VALOR=""` e `LIMPARVALOR=S`. **Não** usar `ctx.getQuery().update()` no botão 77 — a rotina é Java pura, sem SQL no cadastro do botão; isso gera "Parâmetro IN ou OUT ausente do índice:: 1". Texto sem dígito não gera "Valor invalido." Distinto de `0,00` |
-| Colar valor | `Ctrl+V` lê o texto da fatura antes do campo numérico. `1.574,33` e `R$ 1.574,33` viram `1574.33`. O ponto é milhar e a vírgula é decimal quando os dois aparecem |
+| Colar valor | `Ctrl+V` lê o texto da fatura antes do campo numérico. `1.574,33` e `R$ 1.574,33` viram `1574.33`. `-50,00` permanece negativo. O ponto é milhar e a vírgula é decimal quando os dois aparecem |
 | Vencimento em qualquer estado | `DTVENC` grava com a apuração Pendente, Confirmada, com auditoria finalizada, faturamento liberado ou e-mail enviado. O gadget e `AtualizarValorVencimento` não consultam esses campos para recusar a data (2026-11-10) |
 
 **Histórico do bug (A9):** o HTML5 tratava `0` como vazio (`detail.valor ? …`,
@@ -130,14 +130,14 @@ O selo "Powered by" com `css/logo-get.png` fica fixo no canto inferior direito. 
 
 ## Preferências por usuário
 
-Documento JSON (`version`, `savedAt`, `server`, `client`, `grid`) gravado em:
+Documento JSON (`version`, `savedAt`, `server`, `client`, `grid`, `layouts`) gravado em:
 
 | Camada | Onde |
 | --- | --- |
 | Servidor | `AD_APURACAOCONF.CONF` (CLOB), PK `CODUSU` — `CRUDServiceProvider.saveRecord` |
 | Cache | `localStorage` — `facilita-apuracao-faturas:user-prefs:v1:{CODUSU}` |
 
-Leitura na abertura: `prefs_payload.jsp` (`snk:query` por `CODUSU` logado).
+Leitura na abertura: `prefs_payload.jsp` (`snk:query` com `STP_GET_CODUSULOGADO()`, fallback `${CODUSU_LOG}`).
 Upsert: insert sem `key` (só `CONF`) quando a linha não existe; update com `key.CODUSU` quando existe. Se o insert esbarrar em `PK_AD_APURACAOCONF`, o gadget repete como update. `DHALTER`/`CODUSU`
 por expressão no dicionário. A linha conta como existente mesmo com `CONF` nulo.
 
@@ -148,6 +148,8 @@ o JSON atualizado. **Aplicar** recarrega a grade via `dados.jsp` (sem reload da
 moldura). Debounce ~1,5 s + flush ao sair. O bloco `grid` guarda colunas
 visíveis (`columns`), ordem (`order`), pin (`pinned`) e larguras (`widths`,
 px por coluna). Ver `design-a16-preferencias-usuario.md`.
+
+**Layouts nomeados** (`layouts` no mesmo `CONF`, sem coluna nova). Cada item: `id`, `name` (até 48 caracteres), `padrao` (um só) e `grid` com colunas, ordem, larguras, pin e ordenação. Não inclui mês, filtros, pesquisa, página nem registros por página. O botão **Layout**, ao lado de **Colunas**, lista as visões, aplica uma e marca o padrão. Salvar com o mesmo nome atualiza a grade daquele item. O primeiro layout salvo nasce como padrão. Na abertura, se houver padrão, ele cobre o `grid` automático; sem padrão, a grade segue o `grid` de hoje. O snapshot automático copia `layouts` — não recria a lista a partir da tela. Republicar o zip para o botão e o `prefs_payload.jsp` irem juntos.
 
 ## Parâmetros da consulta (servidor)
 

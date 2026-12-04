@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Apura&ccedil;&atilde;o de Faturas</title>
-    <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css">
+    <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css?v=2026.11.30.1">
     <snk:load/>
 </head>
 <body>
@@ -16,7 +16,7 @@
     <jsp:include page="dados.jsp"/>
     <script>window.FACILITA_APURACAO_BASE = "${BASE_FOLDER}";</script>
     <script>window.FACILITA_APURACAO_NUAPURACAO = "<c:out value='${NUAPURACAO}' default=''/>";</script>
-    <script>window.FACILITA_APURACAO_USER = { codusu: "<c:out value='${CODUSU_LOG}' default='0'/>" };</script>
+    <script>window.FACILITA_APURACAO_USER = { codusu: "<c:out value='${CODUSU_LOG}' default=''/>" };</script>
     <script>window.FACILITA_APURACAO_PREFS = {
         rootEntity: "AD_APURACAOCONF",
         confField: "CONF"
@@ -31,7 +31,7 @@
         confirmarBotaoId: 79
     };</script>
     <script src="${BASE_FOLDER}/javascript/sankhya-parameter-drawer-guard.js"></script>
-    <script src="${BASE_FOLDER}/javascript/script.js"></script>
+    <script src="${BASE_FOLDER}/javascript/script.js?v=2026.11.30.1"></script>
 </snk:load>
 
 <main class="shell" id="apuracao-dashboard">
@@ -147,7 +147,7 @@
                                     </label>
                                     <label class="filter-control" for="edit-valor">
                                         <span>Valor</span>
-                                        <input type="number" id="edit-valor" name="valor" lang="pt-BR" min="0" step="0.01" inputmode="decimal" autocomplete="off">
+                                        <input type="number" id="edit-valor" name="valor" lang="pt-BR" step="0.01" inputmode="decimal" autocomplete="off">
                                     </label>
                                     <button type="submit" class="btn btn--quiet" id="btn-save-edit" disabled>Salvar altera&ccedil;&otilde;es</button>
                                 </div>
@@ -197,13 +197,42 @@
                 <span class="eyebrow">LISTA PRINCIPAL</span>
                 <h2 id="grid-title">Contas em apura&ccedil;&atilde;o</h2>
             </div>
-            <div class="panel__tools">
-                <details class="column-picker" id="column-picker">
-                    <summary>Colunas</summary>
-                    <div class="column-picker__menu" id="column-picker-menu" aria-label="Escolher colunas vis&iacute;veis"></div>
-                </details>
+            <div class="panel__tools grid-layout-tools">
+                <label class="filter-control" for="grid-layout-select">
+                    <span>Configura&ccedil;&otilde;es salvas</span>
+                    <select id="grid-layout-select" disabled>
+                        <option value="">Selecione uma configura&ccedil;&atilde;o</option>
+                    </select>
+                </label>
+                <button type="button" class="btn btn--quiet" id="grid-layout-open" aria-haspopup="dialog"><span aria-hidden="true">&#9881;</span> Configurar grade</button>
             </div>
         </div>
+        <dialog class="column-picker grid-layout-dialog" id="column-picker" aria-labelledby="grid-layout-title">
+            <form id="grid-layout-form">
+                <h2 id="grid-layout-title">Configurar grade</h2>
+                <div class="column-picker__menu" id="column-picker-menu" aria-label="Escolher colunas vis&iacute;veis"></div>
+                <label class="filter-control" for="grid-layout-name">
+                    <span>Nome da configura&ccedil;&atilde;o</span>
+                    <input id="grid-layout-name" type="text" maxlength="80" required>
+                </label>
+                <label class="grid-layout-default">
+                    <input id="grid-layout-default" type="checkbox"> Definir como padr&atilde;o
+                </label>
+                <p id="grid-layout-feedback" role="status" aria-live="polite"></p>
+                <div id="grid-layout-deletion" class="grid-layout-deletion" hidden>
+                    <p id="grid-layout-deletion-question"></p>
+                    <div class="grid-layout-actions">
+                        <button type="button" class="btn btn--quiet" id="grid-layout-delete-cancel"><span aria-hidden="true">&#215;</span> Cancelar</button>
+                        <button type="button" class="btn btn--quiet grid-layout-delete" id="grid-layout-delete-confirm"><span aria-hidden="true">&#128465;</span> Confirmar exclus&atilde;o</button>
+                    </div>
+                </div>
+                <div class="grid-layout-actions">
+                    <button type="button" class="btn btn--quiet grid-layout-delete" id="grid-layout-delete" disabled><span aria-hidden="true">&#128465;</span> Excluir selecionada</button>
+                    <button type="button" class="btn btn--quiet" id="grid-layout-close"><span aria-hidden="true">&#215;</span> Fechar</button>
+                    <button type="submit" class="btn btn--accent" id="grid-layout-save" disabled><span aria-hidden="true">&#128190;</span> Salvar configura&ccedil;&atilde;o</button>
+                </div>
+            </form>
+        </dialog>
         <div class="pagination-bar" id="pagination-bar" aria-label="Pagina&ccedil;&atilde;o da lista">
             <label class="filter-control pagination-bar__size" for="page-size">
                 <span>Registros por p&aacute;gina</span>

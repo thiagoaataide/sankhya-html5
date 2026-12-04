@@ -40,6 +40,20 @@ são entregas incrementais com rastreio próprio.
 | Botão 78 | `Acoes.apuracao.ObterTarefaPendente` |
 | Botão 79 | `Acoes.apuracao.ConfirmarApuracao` |
 
+## Valor negativo (A25)
+
+O campo **Valor** aceita número negativo no mesmo formato já usado para positivo
+e zero. Exemplo informado pelo cliente: `-50,00`.
+
+- QUANDO o analista informa `-50,00` (ou o equivalente `-50.00`) e salva, ENTÃO o gadget e `AtualizarValorVencimento` DEVEM gravar `-50.00` em `BH_FACAPU.VALOR`.
+- QUANDO o valor já gravado é negativo, ENTÃO o campo editável e a grade DEVEM exibir o sinal.
+- QUANDO o texto não é um número, ENTÃO a gravação DEVE ser recusada com a regra explicada.
+- QUANDO o campo é esvaziado, ENTÃO a gravação DEVE continuar gravando nulo, distinto de `0,00` e de um negativo.
+- QUANDO a apuração tem valor negativo, ENTÃO a confirmação DEVE tratá-lo como valor preenchido. Só `VALOR` nulo impede confirmar.
+
+Não há piso nem teto novo: qualquer número finito, inclusive negativo, entra.
+`ConfirmarApuracao` não ganha validação de sinal.
+
 ## Critério de conclusão da feature de ajustes
 
 Encerrada quando o solicitante declarar que o backlog em `tasks.md` está

@@ -1,8 +1,8 @@
 # Facilita — Apuração de Faturas (ajustes) — Tasks
 
 **Spec:** `spec.md`  
-**Status:** A1–A6 concluídas (UAT validado no Om); A9–A10 e A11–A13 implementadas (UAT pendente); A14 parcial (doc); A15 implementada (UAT pendente); A16 desenho (prefs servidor); A7 pendente iframe  
-**Última atualização:** 2026-10-19  
+**Status:** A1–A6 concluídas (UAT validado no Om); A9–A10 e A11–A13 implementadas (UAT pendente); A14 parcial (doc); A15 implementada (UAT pendente); A16 desenho (prefs servidor); A7 pendente iframe; A25 implementada (UAT pendente)  
+**Última atualização:** 2026-12-04  
 **Design A11:** [design-a11-dados-anexo.md](design-a11-dados-anexo.md)  
 **Design A16:** [design-a16-preferencias-usuario.md](design-a16-preferencias-usuario.md)
 **Memória operacional:** [memory.md](../facilita-apuracao-faturas/memory.md) (§ editar valor e vencimento / A9)
@@ -441,6 +441,26 @@ A17 → A18 → A19 → A20 → A21   (preferências AD_APURACAOCONF — ver des
 **Tests:** `node --check` + manual — UAT
 **Status:** 🔄 Em execução (UAT pendente)
 
+### A25: Aceitar valor negativo na apuração
+
+**What:** O valor da apuração pode ser negativo. `-50,00` grava `-50.00`. Zero e vazio continuam como estão: `0,00` grava zero; campo vazio grava nulo. A confirmação trata negativo como valor preenchido.
+**Where:** `facilita/apuracao-faturas/javascript/script.js`, `facilita/apuracao-faturas/tdb_partida.jsp`, `C:\projetos\GET_FACILITA\src\Acoes\apuracao\AtualizarValorVencimento.java`, `memory.md`
+**Depends on:** A9
+**Pedido em:** 2026-12-04
+**Requisito:** [spec.md](spec.md) § Valor negativo (A25); **APU-06a** na spec pai
+
+**Done when:**
+
+- [x] O campo Valor não tem `min="0"`.
+- [x] Salvar e colar aceitam `-50,00` / `-50.00` e enviam o sinal ao botão 77.
+- [x] `AtualizarValorVencimento` grava o negativo; não chama mais "Informe um valor maior ou igual a zero."
+- [x] Texto que não é número continua recusado. Campo vazio continua gravando nulo.
+- [x] Regra descrita na spec de ajustes, na spec pai (`APU-06a`) e em `memory.md`.
+- [ ] UAT no Om: gravar `-50,00`, ver o sinal na grade e no campo, confirmar a apuração e republicar o jar do `GET_FACILITA`.
+
+**Tests:** `node --check` + manual — UAT
+**Status:** 🔄 Em execução (código pronto; falta UAT e republicar o jar)
+
 ## Registro de sessão
 
 | Data | Nota |
@@ -462,3 +482,4 @@ A17 → A18 → A19 → A20 → A21   (preferências AD_APURACAOCONF — ver des
 | 2026-10-19 | A16: desenho preferências + tasks A17–A21. |
 | 2026-10-19 | A17: dicionário `AD_APURACAOCONF` (CODUSU, DHALTER, CONF) modelado no Om. |
 | 2026-11-10 | A24: vencimento editável em qualquer estado da apuração. |
+| 2026-12-04 | A25: valor negativo (`-50,00`) no gadget e em `AtualizarValorVencimento`. |

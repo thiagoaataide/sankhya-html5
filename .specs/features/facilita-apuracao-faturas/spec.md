@@ -89,6 +89,7 @@ Como analista autorizado, quero alterar valor e vencimento antes da confirmaçã
 - **APU-04:** QUANDO uma linha for selecionada, ENTÃO somente `VALOR` e `DTVENC` DEVEM estar disponíveis para edição.
 - **APU-05:** QUANDO a alteração for salva, ENTÃO a tela DEVE confirmar a persistência e recarregar a linha a partir da fonte de dados.
 - **APU-06:** QUANDO valor ou vencimento forem inválidos, ENTÃO o sistema DEVE rejeitar a gravação e explicar a regra violada.
+- **APU-06a:** QUANDO o valor for um número finito, inclusive zero ou negativo (`-50,00`), ENTÃO o sistema DEVE gravá-lo. Texto que não é número continua inválido. Campo vazio grava nulo e não confirma.
 
 ### P1 — Gerir anexos
 

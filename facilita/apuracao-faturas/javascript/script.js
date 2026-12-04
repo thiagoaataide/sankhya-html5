@@ -28,15 +28,10 @@
     var LEGACY_COLUMNS_KEY = "facilita-apuracao-faturas:columns:v2";
     var LEGACY_PAGE_SIZE_KEY = "facilita-apuracao-faturas:page-size:v1";
     var pendingClientPreferences = null;
-    var prefsRowExists = false;
-    var prefsSaveTimer = null;
-    var prefsSaveQueue = Promise.resolve();
-    var prefsFlushPausedUntil = 0;
-    var prefsServerSyncEnabled = false;
-    var prefsDirtyForServer = false;
-    var PREFS_ROW_KEY_PREFIX = "facilita-apuracao-faturas:prefs-row:v1:";
+    var savedGridLayouts = [];
+    var defaultGridLayoutName = "";
+    var gridLayoutBusy = true;
     var USER_PREFS_MAX_BYTES = 131072;
-    var PREFS_SAVE_DEBOUNCE_MS = 1500;
     var GRID_COLUMNS = [
         { id: "nuapuracao", label: "Sequência", kind: "text", visible: true },
         { id: "codconta", label: "Conta", kind: "text", visible: true },
@@ -111,6 +106,9 @@
     var columnDragState = { columnId: "" };
     var columnResizeState = null;
     var columnFilters = {};
+    var columnValueFilters = {};
+    var valueFilterDraft = null;
+    var VALUE_FILTER_RENDER_LIMIT = 250;
     var facadeConfig = window.FACILITA_APURACAO_FACADE || {};
     var facadeModuleName = facadeConfig.moduleName || "0bace5b4-6687-4507-9093-a80a82a03bcb";
     var facadeServiceName = facadeConfig.serviceName || "ApuracaoDashboardSP";
@@ -227,9 +225,8 @@
             applySorting();
             applyFilters(true);
             selectLaunchedApuracao();
-            writeUserPreferencesToLocalStorage(buildUserPreferencesSnapshot());
             if (launchNuapuracao || hasActiveServerFilterSession() || hasPersistedServerFilterPrefs()) {
-                refreshGridFromServer(launchNuapuracao);
+                refreshGridFromServer(launchNuapuracao, { skipPreferenceSave: true });
             } else {
                 setLoading(false);
             }
@@ -313,34 +310,7 @@
                 applyFilters();
             });
         }
-        window.addEventListener("pagehide", function () {
-            saveUserPreferences(undefined, { syncServer: true, immediate: true });
-        });
-        document.addEventListener("visibilitychange", function () {
-            if (document.visibilityState !== "hidden" || Date.now() < prefsFlushPausedUntil) {
-                return;
-            }
-            saveUserPreferences(undefined, { syncServer: true, immediate: true });
-        });
-        var columnPicker = document.getElementById("column-picker");
-        if (columnPicker) {
-            columnPicker.addEventListener("toggle", function () {
-                if (!columnPicker.open) {
-                    var columnFilter = document.getElementById("column-picker-filter");
-                    if (columnFilter) {
-                        columnFilter.value = "";
-                        filterColumnPickerList();
-                    }
-                    return;
-                }
-                window.setTimeout(function () {
-                    var columnFilter = document.getElementById("column-picker-filter");
-                    if (columnFilter) {
-                        columnFilter.focus();
-                    }
-                }, 0);
-            });
-        }
+        bindGridLayoutControls();
         if (field) {
             field.addEventListener("change", function () {
                 manualColumnSort = false;
@@ -433,6 +403,7 @@
         document.addEventListener("facilita-apuracao:cleared", clearDetailSelection);
         document.addEventListener("click", closeColumnMenus);
         bindAttachmentMetadataDialog();
+        bindColumnValueFilter();
     }
 
     function bindAttachmentMetadataDialog() {
@@ -471,6 +442,9 @@
         Array.prototype.forEach.call(document.querySelectorAll(".col-menu"), function (menu) {
             menu.hidden = true;
         });
+        Array.prototype.forEach.call(document.querySelectorAll("th.is-menu-open"), function (cell) {
+            cell.classList.remove("is-menu-open");
+        });
     }
 
     function buildGridChrome() {
@@ -498,8 +472,9 @@
             var marker = document.createElement("span");
             var pinButton = document.createElement("button");
             var label = document.createElement("label");
-            label.className = "column-picker__item";
-            label.setAttribute("data-column-label", column.label);
+            var pickerRow = document.createElement("div");
+            pickerRow.className = "column-picker__item";
+            pickerRow.setAttribute("data-column-label", column.label);
             var checkbox = document.createElement("input");
             th.scope = "col";
             th.setAttribute("data-column", column.id);
@@ -569,7 +544,19 @@
             pinItem.type = "button";
             pinItem.className = "col-menu__item";
             pinItem.setAttribute("role", "menuitem");
+            pinItem.setAttribute("data-pin-action", column.id);
             pinItem.textContent = "Fixar coluna";
+            var filterItem = document.createElement("button");
+            filterItem.type = "button";
+            filterItem.className = "col-menu__item";
+            filterItem.setAttribute("role", "menuitem");
+            filterItem.setAttribute("data-value-filter", column.id);
+            filterItem.textContent = "Filtrar";
+            filterItem.addEventListener("click", function (event) {
+                event.stopPropagation();
+                closeColumnMenus();
+                openColumnValueFilter(column.id, pinButton);
+            });
             pinButton.addEventListener("click", function (event) {
                 event.stopPropagation();
                 var willOpen = columnMenu.hidden;
@@ -578,6 +565,7 @@
                     return;
                 }
                 var box = pinButton.getBoundingClientRect();
+                th.classList.add("is-menu-open");
                 columnMenu.hidden = false;
                 columnMenu.style.position = "fixed";
                 columnMenu.style.top = (box.bottom + 4) + "px";
@@ -593,9 +581,11 @@
                 }
                 columnMenu.hidden = true;
                 saveColumnPreferences();
+                syncColumnPickerOrder();
                 placePinnedColumn();
                 render();
             });
+            columnMenu.appendChild(filterItem);
             columnMenu.appendChild(pinItem);
             th.appendChild(dragHandle);
             th.appendChild(sortButton);
@@ -622,15 +612,20 @@
                 }
                 syncSelectAll();
                 saveColumnPreferences();
+                syncColumnPickerOrder();
                 placePinnedColumn();
                 render();
             });
             label.appendChild(checkbox);
             label.appendChild(document.createTextNode(" " + column.label));
-            columnPickerList.appendChild(label);
+            pickerRow.appendChild(label);
+            pickerRow.appendChild(buildColumnOrderButton(column, -1));
+            pickerRow.appendChild(buildColumnOrderButton(column, 1));
+            columnPickerList.appendChild(pickerRow);
         });
         columnPickerList.appendChild(columnPickerEmpty);
         menu.appendChild(columnPickerList);
+        syncColumnPickerOrder();
         filterColumnPickerList();
         buildColumnFilterRow();
         syncSelectAll();
@@ -644,14 +639,17 @@
         filterHead.textContent = "";
         orderedColumns().forEach(function (column) {
             var th = document.createElement("th");
+            var control = document.createElement("div");
             var input = document.createElement("input");
+            var valueButton = document.createElement("button");
             th.scope = "col";
             th.className = "col-filter-cell" + (column.kind === "money" ? " num" : "");
             th.setAttribute("data-column", column.id);
+            control.className = "col-filter";
             input.type = "search";
             input.className = "col-filter-input";
             input.setAttribute("data-column-filter", column.id);
-            input.setAttribute("aria-label", "Filtrar coluna " + column.label);
+            input.setAttribute("aria-label", "Pesquisar na coluna " + column.label);
             input.placeholder = "Filtrar";
             input.autocomplete = "off";
             input.spellcheck = false;
@@ -664,7 +662,25 @@
             input.addEventListener("mousedown", function (event) {
                 event.stopPropagation();
             });
-            th.appendChild(input);
+            valueButton.type = "button";
+            valueButton.className = "col-value-filter";
+            valueButton.setAttribute("data-value-filter", column.id);
+            valueButton.setAttribute("aria-haspopup", "dialog");
+            valueButton.setAttribute("aria-pressed", "false");
+            valueButton.setAttribute("aria-label", "Filtrar valores de " + column.label);
+            valueButton.title = "Filtrar valores";
+            valueButton.appendChild(buildValueFilterIcon());
+            valueButton.addEventListener("mousedown", function (event) {
+                event.stopPropagation();
+            });
+            valueButton.addEventListener("click", function (event) {
+                event.stopPropagation();
+                closeColumnMenus();
+                openColumnValueFilter(column.id, valueButton);
+            });
+            control.appendChild(input);
+            control.appendChild(valueButton);
+            th.appendChild(control);
             filterHead.appendChild(th);
         });
         applyColumnVisibility();
@@ -693,6 +709,504 @@
                 input.value = columnFilters[id] || "";
             }
         );
+    }
+
+    function buildValueFilterIcon() {
+        var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("width", "14");
+        svg.setAttribute("height", "14");
+        svg.setAttribute("aria-hidden", "true");
+        path.setAttribute("fill", "currentColor");
+        path.setAttribute("d", "M1.5 2.5h13l-5 6.1V13l-3 1.2V8.6z");
+        svg.appendChild(path);
+        return svg;
+    }
+
+    function foldFilterText(value) {
+        return String(value == null ? "" : value)
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function compareValueFilterLabels(left, right) {
+        if (left === "—" && right !== "—") {
+            return -1;
+        }
+        if (right === "—" && left !== "—") {
+            return 1;
+        }
+        return left.localeCompare(right, "pt-BR", { numeric: true, sensitivity: "base" });
+    }
+
+    function columnHasValueFilter(columnId) {
+        return Object.prototype.hasOwnProperty.call(columnValueFilters, columnId);
+    }
+
+    function columnValueFilterAccepts(filter, label) {
+        if (!filter || !Array.isArray(filter.values)) {
+            return true;
+        }
+        var listed = filter.values.indexOf(label) !== -1;
+        return filter.mode === "exclude" ? !listed : listed;
+    }
+
+    function cloneColumnValueFilters(source) {
+        var clone = {};
+        Object.keys(source || {}).forEach(function (id) {
+            var filter = source[id];
+            if (!filter || (filter.mode !== "include" && filter.mode !== "exclude") || !Array.isArray(filter.values)) {
+                return;
+            }
+            clone[id] = { mode: filter.mode, values: filter.values.slice() };
+        });
+        return clone;
+    }
+
+    function normalizeColumnValueFilters(source) {
+        var next = {};
+        Object.keys(source || {}).forEach(function (id) {
+            var filter = source[id];
+            if (!columnById(id) || !filter || (filter.mode !== "include" && filter.mode !== "exclude") || !Array.isArray(filter.values)) {
+                return;
+            }
+            var seen = {};
+            var values = [];
+            filter.values.forEach(function (value) {
+                var label = String(value);
+                if (seen[label]) {
+                    return;
+                }
+                seen[label] = true;
+                values.push(label);
+            });
+            if (filter.mode === "exclude" && !values.length) {
+                return;
+            }
+            next[id] = { mode: filter.mode, values: values };
+        });
+        return next;
+    }
+
+    function syncColumnValueFilterIndicators() {
+        Array.prototype.forEach.call(document.querySelectorAll(".col-menu-trigger"), function (button) {
+            var id = button.getAttribute("data-pin");
+            var active = columnHasValueFilter(id);
+            button.classList.toggle("is-value-filtered", active);
+            var item = button.parentNode.querySelector("[data-value-filter]");
+            if (item) {
+                item.classList.toggle("is-value-filtered", active);
+            }
+        });
+        Array.prototype.forEach.call(document.querySelectorAll(".col-value-filter"), function (button) {
+            var active = columnHasValueFilter(button.getAttribute("data-value-filter"));
+            button.setAttribute("aria-pressed", String(active));
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("#grid-apuracoes-filter-head .col-filter-cell"), function (cell) {
+            cell.classList.toggle("is-value-filtered", columnHasValueFilter(cell.getAttribute("data-column")));
+        });
+    }
+
+    function ensureColumnValueFilterDialog() {
+        var dialog = document.getElementById("column-value-filter");
+        if (dialog) {
+            return dialog;
+        }
+        dialog = document.createElement("div");
+        dialog.id = "column-value-filter";
+        dialog.className = "value-filter";
+        dialog.hidden = true;
+        dialog.innerHTML = ""
+            + '<div class="value-filter__panel" role="dialog" aria-modal="true" aria-labelledby="column-value-filter-title">'
+            + '<div class="value-filter__header">'
+            + '<h2 id="column-value-filter-title"></h2>'
+            + '<button type="button" class="value-filter__close" id="column-value-filter-close" aria-label="Fechar filtro">×</button>'
+            + "</div>"
+            + '<div class="value-filter__tabs" role="tablist" aria-label="Valores do filtro">'
+            + '<button type="button" class="value-filter__tab" id="column-value-filter-tab-all" role="tab" aria-selected="true" aria-controls="column-value-filter-panel" tabindex="0">Todos</button>'
+            + '<button type="button" class="value-filter__tab" id="column-value-filter-tab-selected" role="tab" aria-selected="false" aria-controls="column-value-filter-panel" tabindex="-1">Filtrados [<span id="column-value-filter-selected-count">0</span>]</button>'
+            + "</div>"
+            + '<div class="value-filter__search">'
+            + '<label class="value-filter__all"><input type="checkbox" id="column-value-filter-all"><span class="visually-hidden">Selecionar os valores visíveis</span></label>'
+            + '<input type="search" class="value-filter__query" id="column-value-filter-query" aria-label="Buscar valor" placeholder="Buscar valor…" autocomplete="off" spellcheck="false">'
+            + "</div>"
+            + '<div class="value-filter__panel-body" id="column-value-filter-panel" role="tabpanel" aria-labelledby="column-value-filter-tab-all" tabindex="-1">'
+            + '<div id="column-value-filter-list" class="value-filter__list"></div>'
+            + '<p id="column-value-filter-empty" class="value-filter__empty" hidden>Nenhum valor corresponde à busca.</p>'
+            + "</div>"
+            + '<p id="column-value-filter-status" class="value-filter__status" aria-live="polite"></p>'
+            + '<div class="value-filter__actions">'
+            + '<button type="button" class="btn btn--accent btn--compact" id="column-value-filter-apply">Aplicar</button>'
+            + '<button type="button" class="btn btn--quiet btn--compact" id="column-value-filter-cancel">Cancelar</button>'
+            + '<button type="button" class="btn btn--quiet btn--compact" id="column-value-filter-clear">Limpar</button>'
+            + "</div>"
+            + "</div>";
+        document.body.appendChild(dialog);
+        return dialog;
+    }
+
+    function valueFilterFocusable() {
+        var root = document.getElementById("column-value-filter");
+        if (!root || root.hidden) {
+            return [];
+        }
+        return Array.prototype.filter.call(root.querySelectorAll("button, input, [tabindex]"), function (element) {
+            if (element.disabled || element.hidden) {
+                return false;
+            }
+            if (element.closest("[hidden]")) {
+                return false;
+            }
+            return element.getAttribute("tabindex") !== "-1";
+        });
+    }
+
+    function rowsMatchingFiltersExceptColumn(columnId) {
+        var search = document.getElementById("filter-text");
+        var field = document.getElementById("filter-field");
+        var query = search ? search.value.trim().toLowerCase() : "";
+        var selectedField = field ? field.value : "T";
+        return rows.filter(function (row) {
+            if (launchNuapuracao && row.nuapuracao !== launchNuapuracao) {
+                return false;
+            }
+            if (!launchNuapuracao && query && !searchableValues(row, selectedField).some(function (value) {
+                return matchesSearchToken(value, query);
+            })) {
+                return false;
+            }
+            return rowMatchesColumnFilters(row, columnId) && rowMatchesColumnValueFilters(row, columnId);
+        });
+    }
+
+    function collectValueFilterEntries(column, sourceRows) {
+        var counts = {};
+        var labels = [];
+        sourceRows.forEach(function (row) {
+            var label = formatColumnValue(column, row);
+            if (!Object.prototype.hasOwnProperty.call(counts, label)) {
+                counts[label] = 0;
+                labels.push(label);
+            }
+            counts[label] += 1;
+        });
+        var filter = columnValueFilters[column.id];
+        if (filter && Array.isArray(filter.values)) {
+            filter.values.forEach(function (label) {
+                if (!Object.prototype.hasOwnProperty.call(counts, label)) {
+                    counts[label] = 0;
+                    labels.push(label);
+                }
+            });
+        }
+        labels.sort(compareValueFilterLabels);
+        return labels.map(function (label) {
+            var listed = filter && filter.values.indexOf(label) !== -1;
+            var checked = !filter || (filter.mode === "exclude" ? !listed : listed);
+            return { label: label, count: counts[label], checked: checked };
+        });
+    }
+
+    function checkedValueFilterEntries() {
+        if (!valueFilterDraft) {
+            return [];
+        }
+        return valueFilterDraft.entries.filter(function (entry) {
+            return entry.checked;
+        });
+    }
+
+    function visibleValueFilterEntries() {
+        var draft = valueFilterDraft;
+        var query = foldFilterText(draft.query).trim();
+        return draft.entries.filter(function (entry) {
+            if (draft.tab === "selected" && !entry.checked) {
+                return false;
+            }
+            if (!query) {
+                return true;
+            }
+            return foldFilterText(entry.label).indexOf(query) !== -1;
+        });
+    }
+
+    function selectedValueFilterRowCount() {
+        var total = 0;
+        if (!valueFilterDraft) {
+            return 0;
+        }
+        valueFilterDraft.entries.forEach(function (entry) {
+            if (entry.checked) {
+                total += entry.count;
+            }
+        });
+        return total;
+    }
+
+    function setValueFilterTab(tab) {
+        if (!valueFilterDraft) {
+            return;
+        }
+        valueFilterDraft.tab = tab === "selected" ? "selected" : "all";
+        var allTab = document.getElementById("column-value-filter-tab-all");
+        var selectedTab = document.getElementById("column-value-filter-tab-selected");
+        var panel = document.getElementById("column-value-filter-panel");
+        var selected = valueFilterDraft.tab === "selected";
+        allTab.setAttribute("aria-selected", String(!selected));
+        selectedTab.setAttribute("aria-selected", String(selected));
+        allTab.tabIndex = selected ? -1 : 0;
+        selectedTab.tabIndex = selected ? 0 : -1;
+        panel.setAttribute("aria-labelledby", selected ? selectedTab.id : allTab.id);
+        renderColumnValueFilterList();
+    }
+
+    function updateColumnValueFilterChrome() {
+        if (!valueFilterDraft) {
+            return;
+        }
+        var visible = visibleValueFilterEntries();
+        var checkedVisible = visible.filter(function (entry) {
+            return entry.checked;
+        }).length;
+        var selectAll = document.getElementById("column-value-filter-all");
+        var count = document.getElementById("column-value-filter-selected-count");
+        var status = document.getElementById("column-value-filter-status");
+        var marked = checkedValueFilterEntries().length;
+        selectAll.checked = visible.length > 0 && checkedVisible === visible.length;
+        selectAll.indeterminate = checkedVisible > 0 && checkedVisible < visible.length;
+        selectAll.disabled = visible.length === 0;
+        count.textContent = String(marked);
+        var shown = Math.min(visible.length, VALUE_FILTER_RENDER_LIMIT);
+        var records = selectedValueFilterRowCount();
+        if (!valueFilterDraft.entries.length) {
+            status.textContent = "Esta coluna não tem valores na lista atual.";
+        } else if (visible.length > VALUE_FILTER_RENDER_LIMIT) {
+            status.textContent = "Mostrando " + shown + " de " + visible.length + " valores. Continue a busca para reduzir a lista. "
+                + records + " registros marcados.";
+        } else if (valueFilterDraft.tab === "selected") {
+            status.textContent = marked + " valores marcados · " + records + " registros.";
+        } else if (valueFilterDraft.query) {
+            status.textContent = visible.length + " valores na busca · " + records + " registros marcados.";
+        } else {
+            status.textContent = valueFilterDraft.entries.length + " valores distintos · " + records + " registros marcados.";
+        }
+    }
+
+    function renderColumnValueFilterList() {
+        var list = document.getElementById("column-value-filter-list");
+        var empty = document.getElementById("column-value-filter-empty");
+        var visible = visibleValueFilterEntries();
+        var shown = visible.slice(0, VALUE_FILTER_RENDER_LIMIT);
+        list.textContent = "";
+        shown.forEach(function (entry) {
+            var option = document.createElement("label");
+            var input = document.createElement("input");
+            var text = document.createElement("span");
+            option.className = "value-filter__option";
+            input.type = "checkbox";
+            input.checked = entry.checked;
+            input.addEventListener("change", function () {
+                var options;
+                var index;
+                var nextInput;
+                entry.checked = input.checked;
+                if (valueFilterDraft && valueFilterDraft.tab === "selected" && !entry.checked) {
+                    options = list.querySelectorAll("input");
+                    index = Array.prototype.indexOf.call(options, input);
+                    renderColumnValueFilterList();
+                    options = list.querySelectorAll("input");
+                    nextInput = options[Math.min(index, options.length - 1)];
+                    if (nextInput) {
+                        nextInput.focus();
+                    } else {
+                        document.getElementById("column-value-filter-query").focus();
+                    }
+                    return;
+                }
+                updateColumnValueFilterChrome();
+            });
+            text.textContent = entry.label;
+            option.appendChild(input);
+            option.appendChild(text);
+            list.appendChild(option);
+        });
+        empty.hidden = shown.length > 0;
+        list.hidden = shown.length === 0;
+        updateColumnValueFilterChrome();
+    }
+
+    function closeColumnValueFilter(restoreFocus) {
+        var dialog = document.getElementById("column-value-filter");
+        var returnFocus = valueFilterDraft && valueFilterDraft.returnFocus;
+        valueFilterDraft = null;
+        if (dialog) {
+            dialog.hidden = true;
+        }
+        if (restoreFocus && returnFocus && returnFocus.focus) {
+            returnFocus.focus();
+        }
+    }
+
+    function applyColumnValueFilter() {
+        var draft = valueFilterDraft;
+        var checked = [];
+        var unchecked = [];
+        if (!draft) {
+            return;
+        }
+        draft.entries.forEach(function (entry) {
+            (entry.checked ? checked : unchecked).push(entry.label);
+        });
+        if (!unchecked.length) {
+            delete columnValueFilters[draft.columnId];
+        } else if (!checked.length || checked.length <= unchecked.length) {
+            columnValueFilters[draft.columnId] = { mode: "include", values: checked };
+        } else {
+            columnValueFilters[draft.columnId] = { mode: "exclude", values: unchecked };
+        }
+        closeColumnValueFilter(true);
+        saveClientFilterState();
+        applyFilters();
+    }
+
+    function clearColumnValueFilter() {
+        if (!valueFilterDraft) {
+            return;
+        }
+        delete columnValueFilters[valueFilterDraft.columnId];
+        closeColumnValueFilter(true);
+        saveClientFilterState();
+        applyFilters();
+    }
+
+    function openColumnValueFilter(columnId, returnFocus) {
+        var column = columnById(columnId);
+        var dialog = ensureColumnValueFilterDialog();
+        var sourceRows;
+        var query;
+        if (!column) {
+            return;
+        }
+        sourceRows = rowsMatchingFiltersExceptColumn(columnId);
+        valueFilterDraft = {
+            columnId: columnId,
+            column: column,
+            returnFocus: returnFocus || null,
+            rows: sourceRows,
+            entries: collectValueFilterEntries(column, sourceRows),
+            tab: "all",
+            query: ""
+        };
+        document.getElementById("column-value-filter-title").textContent = "Filtro para a coluna “" + column.label + "”";
+        query = document.getElementById("column-value-filter-query");
+        query.value = "";
+        setValueFilterTab("all");
+        dialog.hidden = false;
+        query.focus();
+    }
+
+    function bindColumnValueFilter() {
+        var dialog = ensureColumnValueFilterDialog();
+        var panel = dialog.querySelector(".value-filter__panel");
+        var query = document.getElementById("column-value-filter-query");
+        var selectAll = document.getElementById("column-value-filter-all");
+        var allTab = document.getElementById("column-value-filter-tab-all");
+        var selectedTab = document.getElementById("column-value-filter-tab-selected");
+        dialog.addEventListener("click", function (event) {
+            if (event.target === dialog) {
+                closeColumnValueFilter(true);
+            }
+        });
+        panel.addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+        document.getElementById("column-value-filter-close").addEventListener("click", function () {
+            closeColumnValueFilter(true);
+        });
+        document.getElementById("column-value-filter-cancel").addEventListener("click", function () {
+            closeColumnValueFilter(true);
+        });
+        document.getElementById("column-value-filter-apply").addEventListener("click", applyColumnValueFilter);
+        document.getElementById("column-value-filter-clear").addEventListener("click", clearColumnValueFilter);
+        allTab.addEventListener("click", function () {
+            setValueFilterTab("all");
+        });
+        selectedTab.addEventListener("click", function () {
+            setValueFilterTab("selected");
+        });
+        [allTab, selectedTab].forEach(function (tab) {
+            tab.addEventListener("keydown", function (event) {
+                var next;
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+                    return;
+                }
+                event.preventDefault();
+                next = event.key === "ArrowRight"
+                    ? (tab === allTab ? selectedTab : allTab)
+                    : (tab === allTab ? selectedTab : allTab);
+                setValueFilterTab(next === selectedTab ? "selected" : "all");
+                next.focus();
+            });
+        });
+        query.addEventListener("input", function () {
+            if (!valueFilterDraft) {
+                return;
+            }
+            valueFilterDraft.query = query.value;
+            renderColumnValueFilterList();
+        });
+        query.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                applyColumnValueFilter();
+            }
+        });
+        selectAll.addEventListener("change", function () {
+            var want = selectAll.checked;
+            visibleValueFilterEntries().forEach(function (entry) {
+                entry.checked = want;
+            });
+            renderColumnValueFilterList();
+            selectAll.focus();
+        });
+        document.addEventListener("keydown", function (event) {
+            var items;
+            var first;
+            var last;
+            if (!valueFilterDraft) {
+                return;
+            }
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeColumnValueFilter(true);
+                return;
+            }
+            if (event.key !== "Tab") {
+                return;
+            }
+            items = valueFilterFocusable();
+            if (!items.length) {
+                event.preventDefault();
+                return;
+            }
+            first = items[0];
+            last = items[items.length - 1];
+            if (items.indexOf(document.activeElement) === -1) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+                return;
+            }
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }, true);
     }
 
     function normalizeColumnOrder(order) {
@@ -781,23 +1295,59 @@
         return widths;
     }
 
+    function buildColumnOrderButton(column, direction) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn--quiet column-picker__move";
+        button.setAttribute("data-column-move", String(direction));
+        var title = (direction < 0 ? "Subir " : "Descer ") + column.label;
+        button.setAttribute("aria-label", title);
+        button.title = title;
+        button.textContent = direction < 0 ? "↑" : "↓";
+        button.addEventListener("click", function () {
+            var columns = orderedColumns();
+            var index = columns.findIndex(function (item) { return item.id === column.id; });
+            var neighbor = columns[index + direction];
+            if (!canSwapPickerColumns(column, neighbor)) {
+                return;
+            }
+            columnOrder = normalizeColumnOrder(columnOrder);
+            var from = columnOrder.indexOf(column.id);
+            var to = columnOrder.indexOf(neighbor.id);
+            columnOrder[from] = neighbor.id;
+            columnOrder[to] = column.id;
+            saveColumnPreferences();
+            syncColumnPickerOrder();
+            placePinnedColumn();
+            render();
+            var focusTarget = button.disabled
+                ? button.parentNode.querySelector('[data-column-move="' + (-direction) + '"]')
+                : button;
+            focusTarget.focus();
+        });
+        return button;
+    }
+
+    function canSwapPickerColumns(column, neighbor) {
+        return !!neighbor && (pinnedColumns.indexOf(neighbor.id) >= 0) === (pinnedColumns.indexOf(column.id) >= 0);
+    }
+
     function syncColumnPickerOrder() {
         var list = document.getElementById("column-picker-list");
         if (!list) {
             return;
         }
         var empty = document.getElementById("column-picker-empty");
-        orderedColumns().forEach(function (column) {
+        var columns = orderedColumns();
+        columns.forEach(function (column, index) {
             var input = list.querySelector('input[data-column="' + column.id + '"]');
-            var label = input ? input.parentNode : null;
-            if (!label) {
+            if (!input) {
                 return;
             }
-            if (empty) {
-                list.insertBefore(label, empty);
-            } else {
-                list.appendChild(label);
-            }
+            var row = input.closest(".column-picker__item");
+            row.querySelector('[data-column-move="-1"]').disabled = !canSwapPickerColumns(column, columns[index - 1]);
+            row.querySelector('[data-column-move="1"]').disabled = !canSwapPickerColumns(column, columns[index + 1]);
+            list.insertBefore(row, empty);
         });
     }
 
@@ -1168,6 +1718,7 @@
             });
             syncSelectAll();
             saveColumnPreferences();
+            syncColumnPickerOrder();
             placePinnedColumn();
             render();
         });
@@ -1207,7 +1758,7 @@
                 })) {
                     return false;
                 }
-                return rowMatchesColumnFilters(row);
+                return rowMatchesColumnFilters(row) && rowMatchesColumnValueFilters(row);
             });
         }
         if (preservePage) {
@@ -1229,23 +1780,16 @@
     }
 
     function getPreferencesStorage() {
-        var candidates = [window.localStorage];
-        try {
-            if (window.top && window.top.localStorage && candidates.indexOf(window.top.localStorage) === -1) {
-                candidates.push(window.top.localStorage);
-            }
-        } catch (error) {
-            /* cross-origin */
-        }
+        var candidates = [window, window.top];
         for (var i = 0; i < candidates.length; i++) {
             try {
-                var storage = candidates[i];
+                var storage = candidates[i].localStorage;
                 var probe = "__facilita_apuracao_storage_probe__";
                 storage.setItem(probe, "1");
                 storage.removeItem(probe);
                 return storage;
             } catch (error) {
-                /* blocked */
+                /* armazenamento bloqueado ou janela de outra origem */
             }
         }
         return null;
@@ -1257,10 +1801,7 @@
             return null;
         }
         var codusu = String(user.codusu).trim();
-        if (codusu === "") {
-            return null;
-        }
-        return codusu;
+        return /^\d+$/.test(codusu) ? codusu : null;
     }
 
     function userPrefsStorageKey() {
@@ -1269,22 +1810,11 @@
     }
 
     function syncUsuarioFromServerPayload(payload) {
-        if (!payload || payload.codusu == null || String(payload.codusu).trim() === "") {
+        if (!payload || payload.codusu == null || !/^\d+$/.test(String(payload.codusu).trim())) {
             return;
         }
         window.FACILITA_APURACAO_USER = window.FACILITA_APURACAO_USER || {};
         window.FACILITA_APURACAO_USER.codusu = String(payload.codusu).trim();
-    }
-
-    function serverFiltersEqual(left, right) {
-        if (!left || !right) {
-            return false;
-        }
-        var a = resolveServerFilterValues(left);
-        var b = resolveServerFilterValues(right);
-        return a.P_REFERENCIA === b.P_REFERENCIA
-            && a.P_SOMENTE_PENDENTES === b.P_SOMENTE_PENDENTES
-            && a.P_POSSUI_ANEXO === b.P_POSSUI_ANEXO;
     }
 
     function readUserPreferencesFromStorage() {
@@ -1325,11 +1855,12 @@
                 search: search ? search.value : "",
                 field: field ? field.value : "T",
                 page: pageState.page,
-                columnFilters: columnFilters
+                columnFilters: Object.assign({}, columnFilters),
+                columnValueFilters: cloneColumnValueFilters(columnValueFilters)
             },
             grid: {
                 pageSize: pageState.pageSize,
-                columns: visibleColumns,
+                columns: Object.assign({}, visibleColumns),
                 pinned: pinnedColumns.slice(),
                 order: normalizeColumnOrder(columnOrder),
                 widths: normalizeColumnWidths(columnWidths),
@@ -1443,89 +1974,240 @@
         }
     }
 
-    function applyRemotePreferencesFromServer(remotePrefs) {
-        if (!remotePrefs || typeof remotePrefs !== "object") {
-            return;
-        }
-        var uiServer = readAuthoritativeServerFilters();
-        var remoteServer = remotePrefs.server ? resolveServerFilterValues(remotePrefs.server) : null;
-
-        applyUserPreferencesObject({
-            grid: remotePrefs.grid,
-            client: remotePrefs.client
-        });
-
-        var snapshot = buildUserPreferencesSnapshot();
-        writeUserPreferencesToLocalStorage(snapshot);
-        applyColumnPreferencesToDom();
-        restoreClientFilterState();
-        applyFilters(true);
-        render();
-
-        if (!remoteServer || !serverFiltersEqual(remoteServer, uiServer)) {
-            prefsDirtyForServer = true;
-            scheduleServerPreferencesSave(snapshot);
-        }
-    }
-
-    function parseServerPrefsPayload(payload) {
-        if (!payload || !payload.exists) {
-            return { exists: false, prefs: null };
-        }
-        if (!payload.conf || !String(payload.conf).trim()) {
-            return { exists: true, prefs: null };
-        }
-        try {
-            var prefs = JSON.parse(payload.conf);
-            if (prefs && prefs.version === USER_PREFS_VERSION) {
-                return { exists: true, prefs: prefs };
+    function readServerPreferences() {
+        var base = window.FACILITA_APURACAO_BASE || "";
+        return fetch(base + "/prefs_payload.jsp", {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+        }).then(function (response) {
+            if (response.status === 401) {
+                throw new Error("Sessão Sankhya indisponível. Reabra o dashboard.");
             }
-        } catch (error) {
-            console.warn("[facilita-apuracao] CONF do servidor inválido", error);
-        }
-        return { exists: true, prefs: null };
+            if (!response.ok) {
+                throw new Error("Falha ao consultar as configurações no Sankhya (HTTP " + response.status + ").");
+            }
+            return response.json();
+        }).then(function (payload) {
+            if (!payload || typeof payload.exists !== "boolean" || payload.codusu == null
+                    || !/^\d+$/.test(String(payload.codusu))) {
+                throw new Error("O Sankhya não retornou a identificação da sessão.");
+            }
+            var prefs = payload.conf ? JSON.parse(payload.conf) : null;
+            if (payload.conf && (!prefs || prefs.version !== USER_PREFS_VERSION)) {
+                throw new Error("A configuração existente usa um formato desconhecido.");
+            }
+            return { exists: payload.exists, codusu: String(payload.codusu), prefs: prefs };
+        });
     }
 
     function loadServerPreferencesAsync() {
-        var base = window.FACILITA_APURACAO_BASE || "";
-        var url = base + "/prefs_payload.jsp";
-        fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
-            .then(function (response) {
-                if (!response.ok) {
-                    throw new Error("HTTP " + response.status);
-                }
-                return response.json();
-            })
-            .then(function (payload) {
-                syncUsuarioFromServerPayload(payload);
-                prefsServerSyncEnabled = true;
-                var parsed = parseServerPrefsPayload(payload);
-                var codusu = getUsuarioKey();
-                if (parsed.exists) {
-                    prefsRowExists = true;
-                    rememberPrefsRow(codusu);
-                } else {
-                    prefsRowExists = rememberedPrefsRow(codusu);
-                }
-                if (!parsed.prefs) {
-                    if (!prefsRowExists && readUserPreferencesFromStorage()) {
-                        prefsDirtyForServer = true;
-                        flushServerPreferences({
-                            snapshot: readUserPreferencesFromStorage(),
-                            force: true
-                        });
+        return readServerPreferences().then(function (remote) {
+            syncUsuarioFromServerPayload(remote);
+            var local = readUserPreferencesFromStorage();
+            var prefs = remote.prefs;
+            updateGridLayouts(prefs);
+            var defaultLayout = findGridLayout(savedGridLayouts, defaultGridLayoutName);
+            var selectedPrefs = !local || (prefs && Date.parse(prefs.savedAt) > (Date.parse(local.savedAt) || 0))
+                ? prefs : local;
+            applyUserPreferencesObject(selectedPrefs);
+            restoreClientFilterState();
+            if (defaultLayout) {
+                applySavedGridLayout(defaultLayout);
+            } else if (selectedPrefs) {
+                applyColumnPreferencesToDom();
+                applyFilters(true);
+            }
+        }).catch(function (error) {
+            setText("grid-layout-feedback", error.message);
+            console.warn("[facilita-apuracao] preferências do servidor indisponíveis", error);
+        }).finally(function () {
+            gridLayoutBusy = false;
+            syncGridLayoutButtons();
+        });
+    }
+
+    function findGridLayout(layouts, name) {
+        return layouts.find(function (layout) { return layout && layout.name === name; });
+    }
+
+    function updateGridLayouts(prefs, selectedName) {
+        savedGridLayouts = prefs && Array.isArray(prefs.layouts) ? prefs.layouts.filter(function (layout) {
+            return layout && typeof layout.name === "string" && layout.grid;
+        }) : [];
+        defaultGridLayoutName = prefs && findGridLayout(savedGridLayouts, prefs.defaultLayout)
+            ? prefs.defaultLayout : "";
+        var select = document.getElementById("grid-layout-select");
+        select.options.length = 1;
+        savedGridLayouts.forEach(function (layout) {
+            var option = document.createElement("option");
+            option.value = layout.name;
+            option.textContent = layout.name + (layout.name === defaultGridLayoutName ? " (padrão)" : "");
+            select.appendChild(option);
+        });
+        select.value = selectedName === undefined ? defaultGridLayoutName : selectedName;
+        syncGridLayoutButtons();
+    }
+
+    function syncGridLayoutButtons() {
+        var select = document.getElementById("grid-layout-select");
+        select.disabled = gridLayoutBusy || !savedGridLayouts.length;
+        document.getElementById("grid-layout-save").disabled = gridLayoutBusy;
+        document.getElementById("grid-layout-delete").disabled = gridLayoutBusy || !select.value;
+        document.getElementById("grid-layout-delete-confirm").disabled = gridLayoutBusy;
+        document.getElementById("grid-layout-delete-cancel").disabled = gridLayoutBusy;
+        document.getElementById("grid-layout-close").disabled =
+            document.getElementById("grid-layout-form").getAttribute("aria-busy") === "true";
+        document.getElementById("grid-layout-name").disabled = gridLayoutBusy;
+        document.getElementById("grid-layout-default").disabled = gridLayoutBusy;
+    }
+
+    function applySavedGridLayout(layout) {
+        pageState.page = 1;
+        applyUserPreferencesObject({ grid: layout.grid, attachmentGrid: layout.attachmentGrid });
+        applyColumnPreferencesToDom();
+        applyFilters(true);
+        saveUserPreferences();
+    }
+
+    function bindGridLayoutControls() {
+        var select = document.getElementById("grid-layout-select");
+        var dialog = document.getElementById("column-picker");
+        var form = document.getElementById("grid-layout-form");
+        var nameInput = document.getElementById("grid-layout-name");
+        var defaultInput = document.getElementById("grid-layout-default");
+        var deletion = document.getElementById("grid-layout-deletion");
+        var deleteButton = document.getElementById("grid-layout-delete");
+        var confirmDelete = document.getElementById("grid-layout-delete-confirm");
+        select.addEventListener("change", function () {
+            var layout = findGridLayout(savedGridLayouts, select.value);
+            if (layout) {
+                applySavedGridLayout(layout);
+            }
+            syncGridLayoutButtons();
+        });
+        deleteButton.addEventListener("click", function () {
+            var message = 'Excluir a configuração "' + select.value + '"?';
+            if (select.value === defaultGridLayoutName) {
+                message += " Ela também deixará de ser o padrão.";
+            }
+            setText("grid-layout-deletion-question", message);
+            deletion.hidden = false;
+            document.getElementById("grid-layout-delete-cancel").focus();
+        });
+        document.getElementById("grid-layout-delete-cancel").addEventListener("click", function () {
+            deletion.hidden = true;
+            deleteButton.focus();
+        });
+        confirmDelete.addEventListener("click", function () {
+            if (!gridLayoutBusy && select.value) {
+                persistGridLayout(select.value, null, false).then(function (removed) {
+                    if (removed || !select.value) {
+                        deletion.hidden = true;
+                        nameInput.value = "";
+                        defaultInput.checked = false;
+                        nameInput.focus();
                     }
-                    return;
+                });
+            }
+        });
+        document.getElementById("grid-layout-open").addEventListener("click", function () {
+            deletion.hidden = true;
+            nameInput.value = select.value;
+            defaultInput.checked = !!select.value && select.value === defaultGridLayoutName;
+            var filter = document.getElementById("column-picker-filter");
+            if (filter) {
+                filter.value = "";
+                filterColumnPickerList();
+            }
+            dialog.showModal();
+        });
+        document.getElementById("grid-layout-close").addEventListener("click", function () {
+            dialog.close();
+        });
+        dialog.addEventListener("cancel", function (event) {
+            if (form.getAttribute("aria-busy") === "true") {
+                event.preventDefault();
+            }
+        });
+        form.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" && event.target.id === "column-picker-filter") {
+                event.preventDefault();
+            }
+        });
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (gridLayoutBusy || !deletion.hidden) {
+                return;
+            }
+            var name = nameInput.value.trim();
+            if (!name || name.length > 80) {
+                setText("grid-layout-feedback", "Informe um nome de até 80 caracteres.");
+                nameInput.focus();
+                return;
+            }
+            persistGridLayout(name, buildUserPreferencesSnapshot(), defaultInput.checked);
+        });
+    }
+
+    function persistGridLayout(name, snapshot, makeDefault) {
+        gridLayoutBusy = true;
+        var form = document.getElementById("grid-layout-form");
+        form.setAttribute("aria-busy", "true");
+        syncGridLayoutButtons();
+        setText("grid-layout-feedback", snapshot ? "Salvando no Sankhya…" : "Excluindo do Sankhya…");
+        var codusu;
+        var expected;
+        return readServerPreferences().then(function (remote) {
+            codusu = remote.codusu;
+            syncUsuarioFromServerPayload(remote);
+            var prefs = Object.assign({}, remote.prefs || buildUserPreferencesSnapshot());
+            prefs.layouts = Array.isArray(prefs.layouts) ? prefs.layouts.slice() : [];
+            if (!snapshot && !findGridLayout(prefs.layouts, name)) {
+                updateGridLayouts(prefs, "");
+                throw new Error("A configuração já foi removida.");
+            }
+            prefs.layouts = prefs.layouts.filter(function (layout) { return layout && layout.name !== name; });
+            if (snapshot) {
+                prefs.layouts.push({ name: name, grid: snapshot.grid, attachmentGrid: snapshot.attachmentGrid });
+                if (!prefs.defaultLayout) {
+                    Object.assign(prefs, snapshot);
                 }
-                applyRemotePreferencesFromServer(parsed.prefs);
-            })
-            .catch(function (error) {
-                prefsServerSyncEnabled = true;
-                if (!prefsRowExists) {
-                    prefsRowExists = rememberedPrefsRow(getUsuarioKey());
-                }
-                console.warn("[facilita-apuracao] preferências do servidor indisponíveis", error);
-            });
+            }
+            if (makeDefault) {
+                prefs.defaultLayout = name;
+            } else if (prefs.defaultLayout === name) {
+                delete prefs.defaultLayout;
+            }
+            prefs.savedAt = new Date().toISOString();
+            expected = JSON.stringify(prefs);
+            if (expected.length > USER_PREFS_MAX_BYTES) {
+                throw new Error("As configurações excederam o tamanho que o dashboard consegue ler.");
+            }
+            var now = new Date();
+            var pad = function (value) { return String(value).padStart(2, "0"); };
+            var timestamp = [pad(now.getDate()), pad(now.getMonth() + 1), now.getFullYear()].join("/")
+                + " " + [pad(now.getHours()), pad(now.getMinutes()), pad(now.getSeconds())].join(":");
+            var cfg = getPrefsCrudConfig();
+            var fields = { DHALTER: timestamp };
+            fields[cfg.confField || "CONF"] = expected;
+            return savePreferencesRecord(fields, cfg.rootEntity, codusu, remote.exists);
+        }).then(readServerPreferences).then(function (confirmed) {
+            if (confirmed.codusu !== codusu || JSON.stringify(confirmed.prefs) !== expected) {
+                throw new Error("O Sankhya não confirmou a gravação da configuração.");
+            }
+            updateGridLayouts(confirmed.prefs, snapshot ? name : "");
+            var message = makeDefault ? "Configuração salva e definida como padrão." : "Configuração salva no Sankhya.";
+            setText("grid-layout-feedback", snapshot ? message : "Configuração excluída.");
+            return true;
+        }).catch(function (error) {
+            setText("grid-layout-feedback", (snapshot ? "Não foi possível salvar. " : "Não foi possível excluir. ") + error.message);
+            return false;
+        }).finally(function () {
+            gridLayoutBusy = false;
+            form.removeAttribute("aria-busy");
+            syncGridLayoutButtons();
+        });
     }
 
     function applyUserPreferencesObject(prefs) {
@@ -1551,7 +2233,7 @@
         }
     }
 
-    function crudSaveRecord(localFields, rootEntity, primaryKey) {
+    function crudSaveRecord(localFields, rootEntity, primaryKey, options) {
         var fieldNames = Object.keys(localFields || {});
         var localFieldsPayload = {};
         fieldNames.forEach(function (key) {
@@ -1561,6 +2243,9 @@
             }
         });
         var dataRow = { localFields: localFieldsPayload };
+        if (options && options.explicitPreferences) {
+            dataRow.entity = { fieldset: { list: fieldNames.join(",") } };
+        }
         if (primaryKey) {
             dataRow.key = {};
             Object.keys(primaryKey).forEach(function (key) {
@@ -1590,52 +2275,21 @@
             credentials: "same-origin",
             headers: { "Content-Type": "application/json;charset=UTF-8" },
             body: JSON.stringify(body),
-            keepalive: true
+            keepalive: !(options && options.explicitPreferences)
         }).then(function (response) {
-            return response.json();
+            if (!options || !options.explicitPreferences || response.ok) {
+                return response.json();
+            }
+            return response.json().catch(function () { return {}; }).then(function (data) {
+                throw new Error(data.statusMessage || data.message
+                    || "O Sankhya recusou a gravação (HTTP " + response.status + ").");
+            });
         }).then(function (data) {
             if (String(data.status) !== "1") {
                 throw new Error(data.statusMessage || (data.responseBody && data.responseBody.message) || "Falha ao gravar preferências");
             }
             return data;
         });
-    }
-
-    function prefsRowStorageKey(codusu) {
-        return PREFS_ROW_KEY_PREFIX + String(codusu);
-    }
-
-    function rememberPrefsRow(codusu) {
-        if (codusu == null) {
-            return;
-        }
-        try {
-            window.sessionStorage.setItem(prefsRowStorageKey(codusu), "1");
-        } catch (error) {
-            /* o navegador pode bloquear sessionStorage no iframe */
-        }
-    }
-
-    function forgetPrefsRow(codusu) {
-        if (codusu == null) {
-            return;
-        }
-        try {
-            window.sessionStorage.removeItem(prefsRowStorageKey(codusu));
-        } catch (error) {
-            /* ignore */
-        }
-    }
-
-    function rememberedPrefsRow(codusu) {
-        if (codusu == null) {
-            return false;
-        }
-        try {
-            return window.sessionStorage.getItem(prefsRowStorageKey(codusu)) === "1";
-        } catch (error) {
-            return false;
-        }
     }
 
     function prefsErrorMessage(error) {
@@ -1652,120 +2306,28 @@
             || /PRIMARY KEY/i.test(message);
     }
 
-    function isMissingPrefsRowError(error) {
-        var message = prefsErrorMessage(error);
-        return /n[aã]o encontrad/i.test(message)
-            || /n[aã]o localizad/i.test(message)
-            || /registro inexistente/i.test(message);
-    }
-
-    function savePreferencesRecord(fields, rootEntity, codusu) {
-        if (!prefsRowExists && rememberedPrefsRow(codusu)) {
-            prefsRowExists = true;
+    function savePreferencesRecord(fields, rootEntity, codusu, exists) {
+        var options = { explicitPreferences: true };
+        var key = { CODUSU: codusu };
+        var insertFields = Object.assign({}, fields, key);
+        if (exists) {
+            return crudSaveRecord(fields, rootEntity, key, options);
         }
-        if (prefsRowExists) {
-            return crudSaveRecord(fields, rootEntity, { CODUSU: codusu }).catch(function (error) {
-                if (!isMissingPrefsRowError(error)) {
-                    throw error;
-                }
-                prefsRowExists = false;
-                forgetPrefsRow(codusu);
-                return crudSaveRecord(fields, rootEntity, null);
-            });
-        }
-        return crudSaveRecord(fields, rootEntity, null).catch(function (error) {
+        return crudSaveRecord(insertFields, rootEntity, null, options).catch(function (error) {
             if (!isPrefsDuplicateError(error)) {
                 throw error;
             }
-            prefsRowExists = true;
-            rememberPrefsRow(codusu);
-            return crudSaveRecord(fields, rootEntity, { CODUSU: codusu });
+            throw new Error("As configurações foram criadas em outra aba. Reabra o dashboard e tente novamente.");
         });
     }
 
-    function scheduleServerPreferencesSave(snapshot) {
-        if (prefsSaveTimer) {
-            window.clearTimeout(prefsSaveTimer);
-        }
-        var snap = snapshot;
-        prefsSaveTimer = window.setTimeout(function () {
-            prefsSaveTimer = null;
-            flushServerPreferences({ snapshot: snap });
-        }, PREFS_SAVE_DEBOUNCE_MS);
-    }
-
-    function flushServerPreferences(options) {
-        var cfg = getPrefsCrudConfig();
-        if (!cfg.rootEntity || !prefsServerSyncEnabled) {
-            return Promise.resolve();
-        }
-        if (options && options.force !== true && !prefsDirtyForServer) {
-            return Promise.resolve();
-        }
-        var codusu = getUsuarioKey();
-        if (codusu == null) {
-            return Promise.resolve();
-        }
-        if (options && options.immediate && prefsSaveTimer) {
-            window.clearTimeout(prefsSaveTimer);
-            prefsSaveTimer = null;
-        }
-        var snapshot = options && options.snapshot ? options.snapshot : buildUserPreferencesSnapshot();
-        if (Date.now() < prefsFlushPausedUntil) {
-            scheduleServerPreferencesSave(snapshot);
-            return Promise.resolve();
-        }
-        if (!snapshot.savedAt) {
-            snapshot.savedAt = new Date().toISOString();
-        }
-        var confField = cfg.confField || "CONF";
-        var confText = JSON.stringify(snapshot);
-        if (confText.length > USER_PREFS_MAX_BYTES) {
-            console.warn("[facilita-apuracao] preferências excedem o limite para AD_APURACAOCONF");
-            return Promise.resolve();
-        }
-        var fields = {};
-        fields[confField] = confText;
-        var run = function () {
-            return savePreferencesRecord(fields, cfg.rootEntity, codusu).then(function () {
-                prefsRowExists = true;
-                prefsDirtyForServer = false;
-                rememberPrefsRow(codusu);
-                writeUserPreferencesToLocalStorage(snapshot);
-            }).catch(function (error) {
-                console.warn("[facilita-apuracao] falha ao gravar AD_APURACAOCONF", error);
-            });
-        };
-        prefsSaveQueue = prefsSaveQueue.then(run, run);
-        return prefsSaveQueue;
-    }
-
-    function saveUserPreferences(serverOverride, options) {
-        var opts = options || {};
-        var snapshot = buildUserPreferencesSnapshot(serverOverride);
-        writeUserPreferencesToLocalStorage(snapshot);
-        if (opts.syncServer) {
-            prefsDirtyForServer = true;
-            if (opts.immediate) {
-                flushServerPreferences({ snapshot: snapshot, immediate: true, force: true });
-                return;
-            }
-            scheduleServerPreferencesSave(snapshot);
-            return;
-        }
-        if (prefsServerSyncEnabled) {
-            prefsDirtyForServer = true;
-            scheduleServerPreferencesSave(snapshot);
-        }
-    }
-
-    function persistCurrentServerFiltersToUserPreferences() {
-        writeUserPreferencesToLocalStorage(buildUserPreferencesSnapshot());
+    function saveUserPreferences(serverOverride) {
+        writeUserPreferencesToLocalStorage(buildUserPreferencesSnapshot(serverOverride));
     }
 
     function migrateLegacyUserPreferences() {
         var storage = getPreferencesStorage();
-        if (!storage || storage.getItem(userPrefsStorageKey())) {
+        if (!storage) {
             return;
         }
         var snapshot = {
@@ -1775,6 +2337,9 @@
             grid: null
         };
         try {
+            if (storage.getItem(userPrefsStorageKey())) {
+                return;
+            }
             var legacyColumns = storage.getItem(LEGACY_COLUMNS_KEY);
             if (legacyColumns) {
                 var columnsPrefs = JSON.parse(legacyColumns);
@@ -1830,7 +2395,7 @@
         if (typeof storedPins === "string") {
             storedPins = storedPins ? [storedPins] : [];
         }
-        if (storedPins && storedPins.length) {
+        if (Array.isArray(storedPins)) {
             pinnedColumns = storedPins.filter(function (id) {
                 return visibleColumns[id] && columnById(id);
             });
@@ -2029,10 +2594,7 @@
     function reloadWithServerFilters(values) {
         launchNuapuracao = "";
         var resolved = resolveServerFilterValues(values || {});
-        var snapshot = buildUserPreferencesSnapshot(resolved);
-        writeUserPreferencesToLocalStorage(snapshot);
-        prefsDirtyForServer = true;
-        scheduleServerPreferencesSave(snapshot);
+        saveUserPreferences(resolved);
         setServerFilterQueryInSession(resolved);
         tryUpdateLocationServerParams(resolved);
         syncServerFilterControlsFromQuery(getServerFilterQuery());
@@ -2049,8 +2611,8 @@
                 search: search ? search.value : "",
                 field: field ? field.value : "T",
                 page: pageState.page,
-                pageSize: pageState.pageSize,
-                columnFilters: columnFilters
+                columnFilters: columnFilters,
+                columnValueFilters: cloneColumnValueFilters(columnValueFilters)
             }));
         } catch (error) {
             console.warn("[facilita-apuracao] não foi possível guardar filtros locais", error);
@@ -2072,18 +2634,11 @@
             }
             var search = document.getElementById("filter-text");
             var field = document.getElementById("filter-field");
-            var pageSize = document.getElementById("page-size");
             if (search && state.search != null) {
                 search.value = state.search;
             }
             if (field && state.field) {
                 field.value = state.field;
-            }
-            if (state.pageSize) {
-                pageState.pageSize = parsePageSize(String(state.pageSize));
-                if (pageSize) {
-                    pageSize.value = String(pageState.pageSize);
-                }
             }
             if (state.page) {
                 pageState.page = Math.max(1, parseInt(state.page, 10) || 1);
@@ -2092,14 +2647,19 @@
                 columnFilters = state.columnFilters;
                 restoreColumnFilterInputs();
             }
+            if (state.columnValueFilters && typeof state.columnValueFilters === "object") {
+                columnValueFilters = normalizeColumnValueFilters(state.columnValueFilters);
+            }
         } catch (error) {
             console.warn("[facilita-apuracao] filtros locais inválidos", error);
         }
     }
 
-    function refreshGridFromServer(selectedNuapuracao) {
+    function refreshGridFromServer(selectedNuapuracao, options) {
         var requestId = ++gridRefreshSequence;
-        saveClientFilterState();
+        if (!options || !options.skipPreferenceSave) {
+            saveClientFilterState();
+        }
         setLoading(true);
         var base = window.FACILITA_APURACAO_BASE || "";
         var url = base + "/dados.jsp" + withLaunchNuapuracao(getServerFilterQuery());
@@ -2199,7 +2759,7 @@
         return values;
     }
 
-    function rowMatchesColumnFilters(row) {
+    function rowMatchesColumnFilters(row, exceptColumnId) {
         var keys = Object.keys(columnFilters);
         if (!keys.length) {
             return true;
@@ -2207,7 +2767,7 @@
         for (var i = 0; i < keys.length; i++) {
             var columnId = keys[i];
             var query = String(columnFilters[columnId] || "").trim().toLowerCase();
-            if (!query) {
+            if (!query || columnId === exceptColumnId) {
                 continue;
             }
             var column = columnById(columnId);
@@ -2218,6 +2778,22 @@
                 return matchesSearchToken(value, query);
             });
             if (!matches) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function rowMatchesColumnValueFilters(row, exceptColumnId) {
+        var keys = Object.keys(columnValueFilters);
+        var index;
+        for (index = 0; index < keys.length; index += 1) {
+            var columnId = keys[index];
+            var column = columnById(columnId);
+            if (columnId === exceptColumnId || !column || !visibleColumns[columnId]) {
+                continue;
+            }
+            if (!columnValueFilterAccepts(columnValueFilters[columnId], formatColumnValue(column, row))) {
                 return false;
             }
         }
@@ -2266,6 +2842,7 @@
         renderGrid();
         renderCounters();
         updateSortIndicators();
+        syncColumnValueFilterIndicators();
     }
 
     function renderGrid() {
@@ -3109,11 +3686,7 @@
             return;
         }
         if (!valorParsed.empty && valorParsed.invalid) {
-            setDetailMessage("Informe um valor maior ou igual a zero.");
-            return;
-        }
-        if (!valorParsed.empty && valorParsed.value < 0) {
-            setDetailMessage("Informe um valor maior ou igual a zero.");
+            setDetailMessage("Informe um valor válido.");
             return;
         }
         var valorInput = getInputValue("edit-valor");
@@ -3286,7 +3859,6 @@
         if (!selectedDetail || selectedDetail.possuiAnexo !== "S" || !selectedDetail.nuapuracao) {
             return;
         }
-        prefsFlushPausedUntil = Date.now() + 4000;
         var url = "/facilitatelecom/visualizadorArquivos.facilita?nuApuracao="
             + encodeURIComponent(selectedDetail.nuapuracao);
         var popup = window.open(url, "_blank");
@@ -4076,8 +4648,8 @@
         event.preventDefault();
         if (parsed.empty) {
             event.target.value = "";
-        } else if (parsed.invalid || parsed.value < 0) {
-            setDetailMessage("Informe um valor maior ou igual a zero.");
+        } else if (parsed.invalid) {
+            setDetailMessage("Informe um valor válido.");
             return;
         } else {
             clearDetailMessage();
@@ -4089,11 +4661,11 @@
 
     function extractValorColado(text) {
         var source = String(text || "").replace(/\u00a0/g, " ");
-        var brasileiro = source.match(/\d{1,3}(?:\.\d{3})+,\d{1,2}|\d+,\d{1,2}/);
+        var brasileiro = source.match(/-?\d{1,3}(?:\.\d{3})+,\d{1,2}|-?\d+,\d{1,2}/);
         if (brasileiro) {
             return brasileiro[0];
         }
-        var simples = source.match(/\d+(?:\.\d+)?/);
+        var simples = source.match(/-?\d+(?:\.\d+)?/);
         return simples ? simples[0] : source;
     }
 
@@ -4453,7 +5025,7 @@
         });
         Array.prototype.forEach.call(document.querySelectorAll(".col-menu-trigger"), function (button) {
             var active = pinnedColumns.indexOf(button.getAttribute("data-pin")) >= 0;
-            var item = button.parentNode.querySelector(".col-menu__item");
+            var item = button.parentNode.querySelector("[data-pin-action]");
             button.setAttribute("aria-pressed", String(active));
             if (item) {
                 item.textContent = active ? "Desafixar coluna" : "Fixar coluna";

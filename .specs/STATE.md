@@ -34,6 +34,9 @@
 - Apuração de Faturas (A9, 2026-10-19): o gadget deve permitir gravar **valor
   0,00** no botão 77. Zero não é “campo vazio”; confirmação (79) aceita
   `VALOR = 0` no banco. Detalhes em `memory.md` § editar valor e vencimento.
+- Apuração de Faturas (A25, 2026-12-04): o valor aceita **negativo** (`-50,00`).
+  O gadget e `AtualizarValorVencimento` gravam o sinal. Confirmação (79) trata
+  negativo como valor preenchido; só nulo recusa.
 
 ## Handoff
 
