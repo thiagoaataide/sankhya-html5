@@ -1,0 +1,36 @@
+.powered-by-get {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 36px;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--powered-by-get-border, #cfd4dc);
+  border-radius: 8px;
+  color: var(--powered-by-get-text, #475467);
+  background: var(--powered-by-get-background, #f2f4f7);
+  box-shadow: 0 2px 7px rgba(18, 21, 18, 0.07);
+  font: inherit;
+}
+
+.powered-by-get__label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.powered-by-get__logo {
+  display: block;
+  width: 84px;
+  height: 26px;
+  object-fit: contain;
+}
+
+@media (max-width: 520px) {
+  .powered-by-get {
+    justify-content: center;
+  }
+}

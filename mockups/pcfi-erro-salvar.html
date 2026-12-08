@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Erro ao salvar</title>
+  <style>
+    :root { --bg: #f4f6f8; --ink: #17202b; --muted: #5f6f82; --line: #bcc9d8; --brand: #0f5f77; --danger: #ad2f2f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e7ebf0; color: var(--ink); font: 14px/1.4 "Segoe UI", Arial, sans-serif; }
+    .phone { width: min(390px, 100%); min-height: 100vh; margin: 0 auto; background: var(--bg); padding: 16px 16px 148px; }
+    .eyebrow { margin: 0; color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; }
+    h1 { margin: 2px 0 12px; font-size: 26px; }
+    .ficha { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .ficha strong { color: var(--ink); }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; }
+    input { width: 100%; max-width: 240px; min-height: 40px; border: 1px solid var(--danger); border-radius: 8px; padding: 8px 12px; background: #fff7f6; font: inherit; }
+    .aviso {
+      position: fixed;
+      left: 50%;
+      bottom: 68px;
+      width: min(390px, 100%);
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--danger);
+      color: #fff6f4;
+    }
+    .aviso p { flex: 1 1 180px; margin: 0; }
+    .aviso button { min-height: 44px; border: 0; border-radius: 8px; padding: 8px 14px; background: #fff6f4; color: #6e1c1c; font-weight: 700; }
+    .barra {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      width: min(390px, 100%);
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .barra button { min-height: 44px; border-radius: 8px; padding: 8px 12px; font-weight: 700; }
+    .perigo { border: 0; background: var(--danger); color: #fff6f4; }
+    .ghost { border: 1px solid var(--line); background: transparent; }
+    .pri { border: 0; background: var(--brand); color: #fff; }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <p class="eyebrow">PCFI</p>
+    <h1>Recebimento</h1>
+    <p class="ficha"><strong>31849</strong> · OP 80579 · 1383 — HR Pintura Eletrostática</p>
+    <label>Nota Fiscal *<input type="text" aria-invalid="true"></label>
+  </main>
+  <div class="aviso" role="alert">
+    <p>Informe a nota fiscal para continuar.</p>
+    <button type="button">Corrigir</button>
+  </div>
+  <div class="barra">
+    <button class="perigo" type="button">Negar PCFI</button>
+    <button class="ghost" type="button">Cancelar</button>
+    <button class="pri" type="button">Salvar</button>
+  </div>
+</body>
+</html>

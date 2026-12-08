@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Recebimento</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --ink: #17202b;
+      --muted: #5f6f82;
+      --line: #bcc9d8;
+      --brand: #0f5f77;
+      --brand-2: #0b485b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
+    main { max-width: none; padding: 20px 20px 96px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .eyebrow { margin: 0; color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; }
+    h1 { margin: 2px 0 0; font-size: 28px; line-height: 1.1; }
+    .ghost { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: transparent; padding: 8px 14px; font-weight: 700; }
+    .ficha { margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .ficha strong { color: var(--ink); }
+    .bloco { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; }
+    input, textarea { border: 1px solid #c5d0dc; border-radius: 8px; padding: 8px 12px; background: #fff; color: var(--ink); font: inherit; }
+    .nf { max-width: 240px; border-color: var(--brand); background: #f3f8fa; }
+    textarea { width: min(520px, 100%); min-height: 64px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 14px 10px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; }
+    td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .nome { font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .qtd { width: 88px; min-height: 40px; border-color: var(--brand); background: #f3f8fa; font-size: 18px; font-weight: 800; text-align: right; }
+    .foto button { border: 0; background: transparent; color: var(--brand-2); font-weight: 700; }
+    .barra {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .barra div { display: flex; gap: 8px; }
+    .pri, .perigo, .barra .ghost { min-height: 40px; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+    .pri { border: 0; background: var(--brand); color: #fff; }
+    .perigo { border: 0; background: #ad2f2f; color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">PCFI</p>
+        <h1>Recebimento</h1>
+      </div>
+      <button class="ghost" type="button">Voltar</button>
+    </header>
+    <p class="ficha"><strong>31849</strong> · OP 80579 · 1383 — HR Pintura Eletrostática · CR 30400000 Produção</p>
+    <div class="bloco"><label>Nota Fiscal *<input class="nf" type="text" required></label></div>
+    <div class="bloco"><label>Observação<textarea rows="2"></textarea></label></div>
+    <table>
+      <thead>
+        <tr><th>Item</th><th class="num">Pedido</th><th class="num">Pendente</th><th class="num">Qtd. recebida *</th><th>Foto</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="nome">11452 — Ind pintura azul suporte rolete retorno 13119517</td>
+          <td class="num">2 UN</td><td class="num">2 UN</td>
+          <td class="num"><input class="qtd" type="number" aria-label="Quantidade recebida do item 11452"></td>
+          <td class="foto"><button type="button">Câmera</button><button type="button">Anexar</button></td>
+        </tr>
+        <tr>
+          <td class="nome">22018 — Resina epóxi componente A</td>
+          <td class="num">10 KG</td><td class="num">10 KG</td>
+          <td class="num"><input class="qtd" type="number" aria-label="Quantidade recebida do item 22018"></td>
+          <td class="foto"><button type="button">Câmera</button><button type="button">Anexar</button></td>
+        </tr>
+        <tr>
+          <td class="nome">88041 — Caixa papelão 400×300</td>
+          <td class="num">400 UN</td><td class="num">400 UN</td>
+          <td class="num"><input class="qtd" type="number" aria-label="Quantidade recebida do item 88041"></td>
+          <td class="foto"><button type="button">Câmera</button><button type="button">Anexar</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+  <div class="barra">
+    <button class="perigo" type="button">Negar PCFI</button>
+    <div>
+      <button class="ghost" type="button">Cancelar</button>
+      <button class="pri" type="button">Salvar conferência</button>
+    </div>
+  </div>
+</body>
+</html>

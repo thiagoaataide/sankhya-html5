@@ -380,14 +380,68 @@ h2 {
 }
 
 #viewLista .table-wrap table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  min-width: min(100%, 52rem);
 }
 
 #viewLista .table-wrap th,
 #viewLista .table-wrap td {
-  overflow: visible;
+  overflow: hidden;
   white-space: nowrap;
+}
+
+#viewLista .col-empresa,
+#viewLista .col-fornecedor,
+#viewLista .col-cr {
+  min-width: 0;
+}
+
+#viewLista .table-wrap td.col-conf,
+#viewLista .table-wrap th.col-conf,
+#viewLista .data-prevista-cell {
+  overflow: visible;
+}
+
+#viewLista .empresa,
+#viewLista .fornecedor,
+#viewLista .centro-resultado {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#viewLista .empresa {
+  max-width: clamp(6.5rem, 14vw, 10.5rem);
+  font-size: 12px;
+}
+
+#viewLista .fornecedor {
+  max-width: clamp(7.5rem, 16vw, 13rem);
+}
+
+#viewLista .centro-resultado {
+  max-width: clamp(5.5rem, 11vw, 9rem);
+}
+
+@media (max-width: 1280px) {
+  #viewLista .empresa { max-width: 8rem; }
+  #viewLista .fornecedor { max-width: 10rem; }
+  #viewLista .centro-resultado { max-width: 7rem; }
+}
+
+@media (max-width: 1024px) {
+  #viewLista .table-wrap table {
+    min-width: 46rem;
+  }
+
+  #viewLista .empresa {
+    max-width: 6.75rem;
+    font-size: 11px;
+  }
+
+  #viewLista .fornecedor { max-width: 8rem; }
+  #viewLista .centro-resultado { max-width: 5.75rem; }
 }
 
 #viewLista:not(.tem-prioridade) .col-conf {
@@ -762,7 +816,7 @@ tbody tr.linha-atraso:not(.linha-prioridade):hover td {
 
 .filters {
   display: grid;
-  grid-template-columns: 1.3fr 0.8fr 0.8fr 1.2fr 0.9fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
   padding: 14px 16px 4px;
 }
@@ -771,6 +825,7 @@ tbody tr.linha-atraso:not(.linha-prioridade):hover td {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
   color: #465568;
   font-size: 11px;
   font-weight: 650;
@@ -778,6 +833,9 @@ tbody tr.linha-atraso:not(.linha-prioridade):hover td {
 
 .filters input,
 .filters select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 32px;
   border: 1px solid #bdc8d6;
   border-radius: 7px;
@@ -845,8 +903,12 @@ th.num {
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 1200px) {
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 900px) {
-  .filters { grid-template-columns: 1fr 1fr; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fases { grid-template-columns: 1fr; }
 }
 
@@ -1560,6 +1622,13 @@ th.num {
   min-width: 0;
 }
 
+.pcfi-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .pcfi-row strong {
   display: block;
   overflow-wrap: anywhere;
@@ -1901,21 +1970,80 @@ th.num {
   outline-offset: 1px;
 }
 
+#viewConferencia .recebimento-itens .foto,
 #viewConferencia.is-recebimento .foto {
   white-space: nowrap;
 }
 
+#viewConferencia .recebimento-itens .foto button,
+#viewConferencia .recebimento-itens .foto .anexar,
+#viewConferencia .photo-capture .acao-foto,
+#viewConferencia .foto .acao-foto,
+#viewConferencia.is-recebimento .foto .acao-foto,
 #viewConferencia.is-recebimento .foto button,
 #viewConferencia.is-recebimento .foto .anexar {
+  appearance: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
   min-height: 40px;
+  margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: 8px;
+  box-shadow: none;
   background: transparent;
-  padding: 0 8px 0 0;
   color: var(--brand-2);
   font: inherit;
   font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#viewConferencia .foto-acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+}
+
+#viewConferencia .acao-foto .acao-icone {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+#viewConferencia .acao-foto:hover {
+  background: #eef6f8;
+}
+
+#viewConferencia .acao-foto:focus-visible,
+#viewConferencia .acao-foto:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#viewConferencia .foto-previa,
+#viewConferencia.is-recebimento .registrada img,
+#viewConferencia .foto-acoes img {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 #viewConferencia.is-recebimento .foto .anexar {
@@ -1928,6 +2056,90 @@ th.num {
   outline-offset: 3px;
 }
 
+#viewConferencia .acao-foto.anexar {
+  position: relative;
+}
+
+#viewConferencia .foto-faixa {
+  display: grid;
+  gap: 8px;
+  align-items: start;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#viewConferencia .foto-faixa-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#viewConferencia .foto-faixa-topo strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#viewConferencia .foto-contagem {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#viewConferencia .foto-faixa .foto-acoes,
+#viewConferencia .foto-faixa .foto-limite {
+  margin-left: auto;
+}
+
+#viewConferencia .foto-limite {
+  margin-top: 0;
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#viewConferencia .foto-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#viewConferencia .foto-quadro {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0;
+}
+
+#viewConferencia .foto-quadro img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+#viewConferencia .foto-quadro .remover-foto {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  background: #f7fafc;
+  color: #16343d;
+}
+
+#viewConferencia .foto-quadro .acao-icone {
+  width: 16px;
+  height: 16px;
+}
+
+#viewConferencia .acao-foto.anexar input,
 #viewConferencia.is-recebimento .foto .anexar input {
   position: absolute;
   width: 1px;
@@ -2287,4 +2499,120 @@ th.num {
   border: 0;
   background: transparent;
   padding: 0 0 6px;
+}
+
+.btn-olho {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-olho svg {
+  display: block;
+}
+
+.modal-avaliar {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(23, 32, 43, 0.5);
+  overscroll-behavior: contain;
+}
+
+.modal-avaliar-card {
+  width: min(100%, 920px);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  padding: 24px;
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+}
+
+.modal-avaliar-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.modal-avaliar-head h2 {
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.avaliar-secao {
+  margin-top: 18px;
+}
+
+.avaliar-secao h3 {
+  margin: 0 0 4px;
+}
+
+.avaliar-secao > p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.avaliar-lista {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.avaliar-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.avaliar-itens {
+  overflow-x: auto;
+}
+
+.avaliar-itens table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.avaliar-itens th,
+.avaliar-itens td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.avaliar-itens .num,
+.avaliar-itens th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .modal-avaliar {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .modal-avaliar-card {
+    width: 100%;
+    max-height: 100%;
+    height: 100%;
+    border-radius: 0;
+    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
 }

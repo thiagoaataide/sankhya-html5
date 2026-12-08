@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>PCFI · duas fases</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #fff;
+      --ink: #17202b;
+      --muted: #5f6f82;
+      --line: #d8dee7;
+      --brand: #0f5f77;
+      --brand-2: #0b485b;
+      --copper: #60361f;
+      --copper-bg: #fce9db;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
+    main { max-width: 1080px; margin: 0 auto; padding: 22px 18px 36px; }
+    h1 { margin: 0; font-size: 22px; }
+    .lede { margin: 4px 0 18px; color: var(--muted); }
+    section { margin: 0 0 22px; }
+    h2 { margin: 0 0 4px; font-size: 16px; }
+    .why { margin: 0 0 10px; color: var(--muted); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+    .fases { display: grid; grid-template-columns: 1.4fr 1fr 0.7fr; gap: 10px; margin-bottom: 10px; }
+    .fase { text-align: left; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); padding: 12px 14px; color: inherit; }
+    .fase strong { display: block; margin-top: 2px; font-size: 26px; letter-spacing: -0.02em; }
+    .fase span { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .fase small { display: block; margin-top: 2px; color: var(--muted); }
+    .fase.on { border-color: var(--brand); background: #e8f3f7; }
+    .fase.on strong { color: var(--brand-2); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #edf1f6; text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; color: #526078; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+    tr.atraso td { background: var(--copper-bg); color: var(--copper); }
+    .btn { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: #e8eef6; font-weight: 700; }
+    .btn.pri { border-color: transparent; background: var(--brand); color: #fff; }
+    .item { padding: 14px 16px 16px; }
+    .item h3 { margin: 0; font-size: 16px; }
+    .recebido { margin: 3px 0 12px; color: var(--muted); }
+    .julgamento { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    select, .foto { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--ink); }
+    .foto { display: flex; align-items: center; color: var(--brand-2); }
+    .check { flex-direction: row; align-items: center; min-height: 40px; }
+    .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .ghost { background: #fff; }
+    .perigo { border-color: transparent; background: #ad2f2f; color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Duas fases do recebimento</h1>
+    <p class="lede">A grade continua. O que muda é o que a doca vê primeiro: conferir a carga, depois inspecionar.</p>
+
+    <section>
+      <h2>1. A fila separa conferência e inspeção</h2>
+      <p class="why">Pedidos, itens e quantidade dizem o tamanho da carteira. Não dizem qual bancada tem trabalho agora.</p>
+      <div class="fases">
+        <button class="fase on" type="button"><span>Conferência</span><strong>18</strong><small>Ordens sem PCFI. Contar, informar a nota e gravar.</small></button>
+        <button class="fase" type="button"><span>Inspeção</span><strong>4</strong><small>Aguardando qualidade. Embalagem, divergência e foto.</small></button>
+        <button class="fase" type="button"><span>Aprovação</span><strong>1</strong><small>Divergência já registrada.</small></button>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>OC</th><th>Fornecedor</th><th>Qtd. pendente</th><th>PCFI</th><th>Entrada</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><strong>51849</strong></td><td>1351 · Metalúrgica Aurora</td><td>2</td><td>—</td><td>Não iniciada</td><td><button class="btn pri" type="button">Conferir recebimento</button></td></tr>
+            <tr class="atraso"><td><strong>51839</strong></td><td>1681 · Germinal</td><td>16</td><td>—</td><td>Não iniciada<br>Em atraso · 13 dias</td><td><button class="btn pri" type="button">Conferir recebimento</button></td></tr>
+            <tr><td><strong>45821</strong></td><td>2204 · Química Norte</td><td>60</td><td>1044</td><td>Não liberada</td><td><button class="btn" type="button">Inspecionar</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. A inspeção começa pelo julgamento</h2>
+      <p class="why">A quantidade já foi gravada na conferência. Na qualidade ela fica como confirmação, e a decisão do item vem primeiro.</p>
+      <div class="panel item">
+        <h3>44120 · Chapa de aço 3,00 mm</h3>
+        <p class="recebido">Recebido na conferência: 180 UN de 240. Nota 77120 · PCFI 1044.</p>
+        <div class="julgamento">
+          <label>Embalagem<select><option>Íntegra</option><option>Avariada</option></select></label>
+          <label>Divergência<select><option>Nenhuma</option><option>Especificação</option><option>Quantidade</option><option>Ambas</option></select></label>
+          <label class="check"><input type="checkbox"> Item impróprio</label>
+          <label class="foto">Anexar foto da inspeção</label>
+        </div>
+        <div class="acoes">
+          <button class="btn perigo" type="button">Negar PCFI</button>
+          <button class="btn ghost" type="button">Voltar</button>
+          <button class="btn pri" type="button">Concluir inspeção</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

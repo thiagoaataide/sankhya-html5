@@ -1,0 +1,81 @@
+.loading-overlay-standard {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--loading-backdrop, rgba(246, 244, 242, 0.82));
+  backdrop-filter: blur(2px);
+}
+
+.loading-overlay-standard[hidden] {
+  display: none;
+}
+
+[data-loading-scope] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-loading-scope] > .loading-overlay-standard {
+  position: absolute;
+}
+
+.loading-overlay-standard__content {
+  display: grid;
+  width: min(320px, 100%);
+  min-height: 132px;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--loading-border, #e2dedb);
+  border-radius: 8px;
+  background: var(--loading-surface, #fff);
+  color: var(--loading-text, #292627);
+  box-shadow: 0 20px 50px -28px rgba(39, 34, 32, 0.52);
+  text-align: center;
+}
+
+.loading-overlay-standard__spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--loading-spinner-track, #ece7e4);
+  border-top-color: var(--loading-accent, #d84e16);
+  border-radius: 50%;
+  animation: loading-overlay-spin 0.75s linear infinite;
+}
+
+.loading-overlay-standard__title,
+.loading-overlay-standard__message {
+  display: block;
+}
+
+.loading-overlay-standard__title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.loading-overlay-standard__message {
+  color: var(--loading-muted, #716c6d);
+  font-size: 12px;
+}
+
+body.loading-overlay-standard-open {
+  overflow: hidden;
+}
+
+[data-loading-scope].loading-overlay-standard-open {
+  overflow: hidden;
+}
+
+@keyframes loading-overlay-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-overlay-standard__spinner {
+    animation-duration: 1.5s;
+  }
+}

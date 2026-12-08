@@ -182,6 +182,114 @@
     return [];
   }
 
+  function dataHoraSankhya(valor) {
+    var texto = String(valor == null ? '' : valor).trim();
+    if (!texto) return '';
+    var iso = texto.indexOf('T') >= 0 ? texto : texto.replace(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?$/, function (_, dia, hora, frac) {
+      return dia + 'T' + hora + '.' + ((frac || '') + '000').slice(0, 3);
+    });
+    if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso)) iso += 'Z';
+    var data = new Date(iso);
+    if (isNaN(data.getTime())) return '';
+    return data.toISOString();
+  }
+
+  function diaCalendario(valor) {
+    var texto = String(valor == null ? '' : valor).trim();
+    if (!texto) return '';
+    var br = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (br) return br[3] + '-' + br[2] + '-' + br[1];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+    var data = new Date(texto);
+    if (!isNaN(data.getTime())) {
+      return data.getFullYear() + '-' + ('0' + (data.getMonth() + 1)).slice(-2) + '-' + ('0' + data.getDate()).slice(-2);
+    }
+    var iso = texto.match(/^(\d{4}-\d{2}-\d{2})/);
+    return iso ? iso[1] : '';
+  }
+
+  function textoOcorrencia(valor) {
+    var texto = String(valor == null ? '' : valor).trim();
+    return texto.length > 400 ? texto.slice(0, 400) : texto;
+  }
+
+  function linhaOcorrencia(tipo, seq, codprod, divergencia, texto, dh) {
+    return {
+      TIPO: tipo,
+      SEQITEMOC: seq,
+      CODPROD: codprod == null || codprod === '' ? null : codprod,
+      DIVERGENCIA: divergencia || null,
+      TEXTO: texto == null || texto === '' ? null : textoOcorrencia(texto),
+      DHOCOR: dh
+    };
+  }
+
+  function ocorrenciasDaQuantidade(pedido, itens, dhPrimeira, negativa) {
+    var ordem = pedido || {};
+    var lista = itens || [];
+    var dh = String(dhPrimeira == null ? '' : dhPrimeira);
+    var saida = [];
+    var diaPrevisto = diaCalendario(ordem.DTPREVENT);
+    var diaConferencia = diaCalendario(dh);
+    if (diaPrevisto && diaConferencia && diaConferencia > diaPrevisto) {
+      saida.push(linhaOcorrencia('A', 0, null, null, null, dh));
+    }
+    lista.forEach(function (item) {
+      if (item.SEQUENCIA == null || item.SEQUENCIA === '') return;
+      if (Number(item.QTDRECEBIDA) < Number(item.QTDPENDENTE)) {
+        saida.push(linhaOcorrencia('B', Number(item.SEQUENCIA), item.CODPROD, null, null, dh));
+      }
+    });
+    if (negativa) {
+      saida.push(linhaOcorrencia('N', 0, null, null, negativa.motivo, dh));
+    }
+    return saida;
+  }
+
+  function ocorrenciasDaQualidade(itens, resultado, motivo, dh) {
+    var lista = itens || [];
+    var quando = String(dh == null ? '' : dh);
+    var saida = [];
+    lista.forEach(function (item) {
+      if (!(Number(item.QTDRECEBIDA) > 0) || item.SEQUENCIA == null || item.SEQUENCIA === '') return;
+      if (item.DIVERGENCIA === 'E' || item.DIVERGENCIA === 'Q' || item.DIVERGENCIA === 'A') {
+        saida.push(linhaOcorrencia('D', Number(item.SEQUENCIA), item.CODPROD, item.DIVERGENCIA, null, quando));
+      }
+      if (item.IMPROPRIO === 'S') {
+        saida.push(linhaOcorrencia('I', Number(item.SEQUENCIA), item.CODPROD, null, null, quando));
+      }
+      if (item.EMBALAGEM === 'A') {
+        saida.push(linhaOcorrencia('E', Number(item.SEQUENCIA), item.CODPROD, null, null, quando));
+      }
+    });
+    if (resultado === 'N') {
+      saida.push(linhaOcorrencia('N', 0, null, null, motivo, quando));
+    }
+    return saida;
+  }
+
+  function parciaisDepoisDaCorrecao(existentes, itens) {
+    var porItem = {};
+    (existentes || []).forEach(function (ocorrencia) {
+      if (ocorrencia.TIPO === 'B') porItem[String(ocorrencia.SEQITEMOC)] = ocorrencia;
+    });
+    var criar = [];
+    var remover = [];
+    (itens || []).forEach(function (item) {
+      if (item.SEQUENCIA == null || item.SEQUENCIA === '') return;
+      var seq = Number(item.SEQUENCIA);
+      var curto = Number(item.QTDRECEBIDA) < Number(item.QTDPENDENTE);
+      var atual = porItem[String(seq)];
+      if (curto && !atual) {
+        criar.push(linhaOcorrencia('B', seq, item.CODPROD, null, null, null));
+      }
+      if (!curto && atual && atual.NUOCORRENCIA != null && atual.NUOCORRENCIA !== '') {
+        remover.push(atual.NUOCORRENCIA);
+      }
+    });
+    return { criar: criar, remover: remover };
+  }
+
   function linhasContagemAnterior(itens, cabecalho, nuContagem) {
     var pcfi = cabecalho || {};
     return (itens || []).map(function (item) {
@@ -222,6 +330,10 @@
     podeCorrigirContagem: podeCorrigirContagem,
     proximaContagem: proximaContagem,
     linhasContagemAnterior: linhasContagemAnterior,
+    ocorrenciasDaQuantidade: ocorrenciasDaQuantidade,
+    ocorrenciasDaQualidade: ocorrenciasDaQualidade,
+    parciaisDepoisDaCorrecao: parciaisDepoisDaCorrecao,
+    dataHoraSankhya: dataHoraSankhya,
     fotoExigida: fotoExigida,
     podeAdicionarFoto: podeAdicionarFoto,
     descricaoAnexo: descricaoAnexo,

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock — Inspeção no padrão do recebimento</title>
+<style>
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/link/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --brand: #0f5f77;
+  --brand-2: #0b485b;
+  --bg: #f3f5f6;
+  --panel: #fff;
+  --ink: #17202b;
+  --muted: #5f6f82;
+  --line: #d8dee7;
+  --danger: #ad2f2f;
+  --shadow: 0 9px 25px rgba(20, 32, 50, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+.page { max-width: 1180px; margin: 0 auto; padding: 12px 16px 96px; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brand);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.eyebrow {
+  margin: 0 0 2px;
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+h1 { margin: 0; color: var(--brand-2); font-size: 22px; line-height: 1.12; }
+.topbar p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.btn {
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.card {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brand);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.ficha {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ficha strong { color: var(--ink); }
+.bloco { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.bloco h2 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 0;
+}
+.campo > span {
+  min-height: 16px;
+  color: #465568;
+  font-size: 11px;
+  font-weight: 650;
+}
+.controle {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+input, select, textarea {
+  min-height: 32px;
+  border: 1px solid #bdc8d6;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.req input, .req select { border-color: var(--brand); background: #f3f8fa; }
+.nf { width: 160px; }
+.serie { width: 88px; }
+.obs { flex: 1 1 280px; }
+textarea { min-height: 64px; resize: vertical; }
+.leitura input, .leitura textarea { background: #f8fafc; color: #3d4b5c; }
+.item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--brand-2);
+  color: #fff;
+}
+.item-head strong { font-size: 12px; }
+.item-head span { font-size: 11px; opacity: 0.9; }
+.recebido {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.campo.check { width: 140px; }
+.campo.check input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+.campo select { min-width: 160px; }
+.extra[hidden] { display: none; }
+.extra {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.extra h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.extra p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.lote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+  margin-bottom: 8px;
+}
+.remover {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.foto { display: flex; gap: 16px; align-items: center; min-height: 32px; }
+.foto button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--brand-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.obs-item { width: min(520px, 100%); }
+.rodape {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #bcc9d8;
+  background: var(--bg);
+}
+.rodape .btn { min-height: 44px; }
+.rodape .direita { margin-left: auto; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset: 1px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">PCFI</p>
+      <h1>Inspeção da PCFI #53</h1>
+      <p>51646 · OP 60443 · 1169 — TYK INDUSTRIAL · CR 30400000 PRODUÇÃO</p>
+    </div>
+    <button class="btn btn-ghost" type="button">Voltar</button>
+  </header>
+  <section class="card">
+    <p class="ficha"><strong>51646</strong> · OP 60443 · 1169 — TYK INDUSTRIAL · CR 30400000 PRODUÇÃO</p>
+    <div class="bloco">
+      <h2>Dados do recebimento</h2>
+      <div class="linha leitura">
+        <label class="campo nf"><span>Nota Fiscal</span><input value="21325" readonly></label>
+        <label class="campo serie"><span>Série</span><input value="001" readonly></label>
+        <label class="campo obs"><span>Observação</span><textarea rows="2" readonly>teste</textarea></label>
+      </div>
+    </div>
+    <div class="item-head">
+      <strong>16688 — IND INDICADO PU LAMINA LAC185 C</strong>
+      <span>Pedido 24 UN · Pendente 0 UN</span>
+    </div>
+    <p class="recebido">Recebido na conferência: 24 UN de 0 UN.</p>
+    <div class="bloco">
+      <div class="linha">
+        <label class="campo req"><span>Embalagem *</span>
+          <select><option>Íntegra</option><option>Avariada</option></select>
+        </label>
+        <label class="campo req"><span>Divergência *</span>
+          <select><option>Nenhuma</option><option>Especificação</option><option>Quantidade</option><option>Ambas</option></select>
+        </label>
+        <label class="campo check"><span>Item impróprio</span><span class="controle"><input id="improprio" type="checkbox"></span></label>
+        <label class="campo req" id="qtdImpropria" hidden><span>Qtd. imprópria *</span><input inputmode="numeric" style="width:88px"></label>
+      </div>
+      <div class="linha" style="margin-top:12px">
+        <label class="campo check"><span>Matéria-prima</span><span class="controle"><input id="materia" type="checkbox"></span></label>
+        <label class="campo check"><span>Patrimônio</span><span class="controle"><input id="patrimonio" type="checkbox"></span></label>
+      </div>
+      <div class="extra" id="painelLote" hidden>
+        <h3>Lotes da matéria-prima</h3>
+        <p>Número, quantidade, fabricação e validade são obrigatórios. A soma dos lotes fecha a quantidade recebida.</p>
+        <div class="lote">
+          <label class="campo req"><span>Número do lote *</span><input></label>
+          <label class="campo req"><span>Quantidade *</span><input inputmode="numeric" value="24" style="width:88px"></label>
+          <label class="campo req"><span>Fabricação *</span><input type="date"></label>
+          <label class="campo req"><span>Validade *</span><input type="date"></label>
+          <button class="remover" type="button">Remover</button>
+        </div>
+        <button class="btn btn-ghost" type="button">Adicionar lote</button>
+      </div>
+      <div class="extra" id="painelPat" hidden>
+        <h3>Patrimônios</h3>
+        <p>Um número para cada unidade recebida. Esta conferência pede 24 patrimônios.</p>
+        <div class="lote">
+          <label class="campo req"><span>Número do patrimônio *</span><input></label>
+          <button class="remover" type="button">Remover</button>
+        </div>
+        <button class="btn btn-ghost" type="button">Adicionar patrimônio</button>
+      </div>
+    </div>
+    <div class="bloco">
+      <h2>Foto</h2>
+      <div class="foto">
+        <button type="button">Câmera</button>
+        <button type="button">Anexar</button>
+      </div>
+    </div>
+    <div class="bloco">
+      <label class="campo obs-item"><span>Observação do item</span><textarea rows="2" maxlength="4000"></textarea></label>
+    </div>
+  </section>
+</div>
+<footer class="rodape">
+  <button class="btn btn-danger" type="button">Negar PCFI</button>
+  <button class="btn btn-ghost direita" type="button">Cancelar</button>
+  <button class="btn btn-primary" type="button">Concluir inspeção</button>
+</footer>
+<script>
+function ligar(id, painel) {
+  var caixa = document.getElementById(id);
+  var alvo = document.getElementById(painel);
+  caixa.addEventListener('change', function () { alvo.hidden = !caixa.checked; });
+}
+ligar('improprio', 'qtdImpropria');
+ligar('materia', 'painelLote');
+ligar('patrimonio', 'painelPat');
+</script>
+</body>
+</html>

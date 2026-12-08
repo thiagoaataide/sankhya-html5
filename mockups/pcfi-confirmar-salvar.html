@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Finalizar recebimento</title>
+  <link rel="stylesheet" href="/link/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div><p class="eyebrow">PCFI</p><h1>Recebimento</h1></div>
+    <div class="topbar-aside"><button class="btn btn-ghost" type="button">Voltar</button></div>
+  </header>
+  <main>
+    <section id="viewConferencia" class="view is-recebimento">
+      <form>
+        <div id="ocContext" class="context-card"><p class="ficha"><strong>31849</strong> · OP 80579 · 1383 — HR Pintura Eletrostática · CR 30400000 Produção</p></div>
+        <fieldset class="form-grid">
+          <label class="field nf"><span>Nota Fiscal *</span><input id="numNotaNf" type="text" value="45821"></label>
+          <label class="field"><span>Observação</span><textarea id="obsGeral" rows="2"></textarea></label>
+        </fieldset>
+        <table class="recebimento-itens">
+          <thead><tr><th>Item</th><th class="num">Pedido</th><th class="num">Pendente</th><th class="num">Qtd. recebida *</th><th>Foto</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="nome">11452 — Ind pintura azul suporte rolete retorno 13119517</td>
+              <td class="num">2 UN</td><td class="num">2 UN</td>
+              <td class="num"><input class="qtd" type="number" value="2" aria-label="Quantidade recebida do item 11452"></td>
+              <td class="foto"><button type="button">Câmera</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div id="acoesConferencia" class="footer-actions">
+          <button class="btn btn-danger" type="button">Negar PCFI</button>
+          <button class="btn btn-ghost" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="button">Salvar conferência</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+<div class="modal-confirmacao" role="dialog" aria-modal="true" aria-labelledby="titulo" aria-describedby="mensagem">
+  <div class="modal-confirmacao-card" role="document">
+    <h2 id="titulo">Finalizar recebimento</h2>
+    <p id="mensagem">A finalização libera a PCFI para inspeção.</p>
+    <div class="modal-confirmacao-actions">
+      <button class="btn btn-ghost" type="button">Cancelar</button>
+      <button class="btn btn-primary" type="button">Finalizar</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

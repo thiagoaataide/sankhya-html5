@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Proposta de atraso</title>
+  <style>
+    body { margin: 0; background: #f4f6f8; color: #17202b; font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
+    main { max-width: 920px; margin: 0 auto; padding: 28px 20px 40px; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p { margin: 0 0 18px; color: #5f6f82; }
+    article { margin: 0 0 22px; background: #fff; border: 1px solid #d8dee7; border-radius: 13px; overflow: hidden; }
+    h2 { margin: 0; padding: 14px 16px 4px; font-size: 15px; }
+    .nota { margin: 0; padding: 0 16px 12px; color: #5f6f82; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid #edf1f6; text-align: left; }
+    th { background: #f8fafc; color: #526078; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .ok td { background: #fff; color: #17202b; }
+    .atual td { background: #f4c7c7; color: #ad2f2f; }
+    .proposta td {
+      background: oklch(94.5% 0.028 58);
+      color: oklch(38% 0.07 48);
+    }
+    .proposta .quando { font-weight: 800; }
+    code { font-family: Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Proposta para a linha em atraso</h1>
+    <p>Cobre baixo, no mesmo tom do texto. A linha marca o grupo; a frase “Em atraso” é que dá o alarme.</p>
+
+    <article>
+      <h2>Como está hoje</h2>
+      <p class="nota">Fundo <code>#f4c7c7</code>. O rosa cobre a linha inteira e compete com o verde-azulado da tela.</p>
+      <table>
+        <thead><tr><th>OC</th><th>Data prevista</th><th>Status</th><th>Entrada</th><th>Conferência</th></tr></thead>
+        <tbody>
+          <tr class="ok"><td>51840</td><td>25/11/2026</td><td>—</td><td>Não iniciada</td><td>Conferir</td></tr>
+          <tr class="atual"><td>51839</td><td>17/11/2026<br>Em atraso · 13 dias</td><td>—</td><td>Não iniciada</td><td>Conferir</td></tr>
+          <tr class="ok"><td>51837</td><td>04/12/2026</td><td>—</td><td>Não iniciada</td><td>Conferir</td></tr>
+        </tbody>
+      </table>
+    </article>
+
+    <article>
+      <h2>Proposta de hoje</h2>
+      <p class="nota">Fundo <code>oklch(94.5% 0.028 58)</code>, texto <code>oklch(38% 0.07 48)</code>. Mesma matiz, o texto só mais escuro.</p>
+      <table>
+        <thead><tr><th>OC</th><th>Data prevista</th><th>Status</th><th>Entrada</th><th>Conferência</th></tr></thead>
+        <tbody>
+          <tr class="ok"><td>51840</td><td>25/11/2026</td><td>—</td><td>Não iniciada</td><td>Conferir</td></tr>
+          <tr class="proposta"><td>51839</td><td class="quando">17/11/2026<br>Em atraso · 13 dias</td><td>—</td><td>Não iniciada</td><td>Conferir</td></tr>
+          <tr class="ok"><td>51837</td><td>04/12/2026</td><td>—</td><td>Não iniciada</td><td>Conferir</td></tr>
+        </tbody>
+      </table>
+    </article>
+  </main>
+</body>
+</html>

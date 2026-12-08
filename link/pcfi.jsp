@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#f3f5f6">
     <title>PCFI - Conferência de Pedidos de Compra</title>
     <link rel="preload" href="${BASE_FOLDER}/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css">
+    <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css?v=20261202f">
     <script src="${BASE_FOLDER}/javascript/parameter-drawer-guard.js"></script>
     
     <snk:load />
@@ -57,7 +57,7 @@
                     <label for="filtroFim">Data final<input id="filtroFim" name="filtroFim" type="date" autocomplete="off"></label>
                     <label for="filtroFornecedor">Fornecedor<input id="filtroFornecedor" name="filtroFornecedor" type="search" autocomplete="off" placeholder="Nome ou código…"></label>
                     <label for="filtroNu">Nº único da OC<input id="filtroNu" name="filtroNu" type="search" autocomplete="off" placeholder="OC ou NU…"></label>
-                    <label for="filtroStatus">Status<select id="filtroStatus" name="filtroStatus"><option value="">Todos</option><option value="SEM">Aguardando Conferência</option><option value="AI">Aguardando Inspeção</option><option value="AT">Aguardando Aprovação Técnica</option><option value="C">Concluído</option><option value="N">Negado</option></select></label>
+                    <label for="filtroStatus">Status<select id="filtroStatus" name="filtroStatus"><option value="">Todos</option><option value="SEM">Aguardando Conferência</option><option value="AI">Aguardando Inspeção</option><option value="AT">Aguardando Aprovação Técnica</option><option value="C">Concluído</option><option value="LIBPARC">Liberada parcial</option><option value="N">Negado</option></select></label>
                 </form>
                 <div class="table-wrap">
                     <table>
@@ -141,6 +141,16 @@
     </div>
 </div>
 
+<div id="modalAvaliar" class="modal-avaliar hidden" role="dialog" aria-modal="true" aria-labelledby="modalAvaliarTitulo" hidden>
+    <div class="modal-avaliar-card" role="document">
+        <div class="modal-avaliar-head">
+            <h2 id="modalAvaliarTitulo">Avaliar</h2>
+            <button id="btnFecharAvaliar" class="btn btn-ghost" type="button">Fechar</button>
+        </div>
+        <div id="avaliarCorpo"></div>
+    </div>
+</div>
+
 <div id="modalQualidade" class="modal-qualidade hidden" role="dialog" aria-modal="true" aria-labelledby="modalQualidadeTitulo" aria-describedby="modalQualidadeMensagem" hidden>
     <div class="modal-qualidade-card" role="document">
         <h2 id="modalQualidadeTitulo">Finalizar conferência de qualidade</h2>
@@ -184,7 +194,7 @@
     </div>
     <div id="data-pcfis">
         <c:forEach items="${pcfiRegistrosApp.rows}" var="row">
-            <span class="data-pcfi" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-nunotaoc="<c:out value='${row.NUNOTAOC}'/>" data-numnotanf="<c:out value='${row.NUMNOTANF}'/>" data-numserie="<c:out value='${row.NUMSERIE}'/>" data-statuspcfi="<c:out value='${row.STATUSPCFI}'/>" data-prioridade="<c:out value='${row.PRIORIDADE}'/>" data-entregaparcial="<c:out value='${row.ENTREGAPARCIAL}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>"></span>
+            <span class="data-pcfi" data-nupcfi="<c:out value='${row.NUPCFI}'/>" data-nunotaoc="<c:out value='${row.NUNOTAOC}'/>" data-numnotanf="<c:out value='${row.NUMNOTANF}'/>" data-numserie="<c:out value='${row.NUMSERIE}'/>" data-statuspcfi="<c:out value='${row.STATUSPCFI}'/>" data-prioridade="<c:out value='${row.PRIORIDADE}'/>" data-entregaparcial="<c:out value='${row.ENTREGAPARCIAL}'/>" data-observacao="<c:out value='${row.OBSERVACAO}'/>" data-codusuqtde="<c:out value='${row.CODUSUQTDE}'/>" data-dhconcqtde="<c:out value='${row.DHCONCQTDE}'/>"></span>
         </c:forEach>
     </div>
     <div id="data-itens">
@@ -214,8 +224,8 @@ window.PCFI_CONFIG = {
     codUsu: "<c:out value='${CODUSU_LOG}'/>"
 };
 </script>
-<script src="${BASE_FOLDER}/javascript/pcfi-regras.js"></script>
-<script src="${BASE_FOLDER}/javascript/script.js"></script>
+<script src="${BASE_FOLDER}/javascript/pcfi-regras.js?v=20261202f"></script>
+<script src="${BASE_FOLDER}/javascript/script.js?v=20261202f"></script>
 </snk:load>
 </body>
 </html>

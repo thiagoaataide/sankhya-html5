@@ -18,6 +18,14 @@
 - **Scope**: Dashboard PCFI em `link/` e a ação em `C:\projetos\GET_LINK`.
 - **Date**: 2026-12-02
 - **Status**: active
+
+### AD-002
+- **Decision**: As ocorrências da PCFI nascem no gadget, depois do `saveRecord` da etapa, na instância `AD_PCFIOCO`. Não há evento Java nesta entrega. A negativa do recebimento usa a mesma letra `N` da negativa da qualidade e grava `STATUSPCFI = N`.
+- **Reason**: A tela já decide o desvio. Um evento Java só passaria a valer se a ocorrência precisar da mesma transação da PCFI.
+- **Trade-off**: Se a ocorrência falhar, a PCFI permanece. A correção concilia de novo a entrega parcial e não recria o atraso.
+- **Scope**: `link/` e `.specs/features/pcfi-ocorrencias/`.
+- **Date**: 2026-12-02
+- **Status**: active
 - A Apuração de Faturas segue no gadget HTML5 mais rotinas Java em
   `C:\projetos\GET_FACILITA` (`Acoes.apuracao`), chamadas por
   `ActionButtonsSP.executeJava`. O add-on
@@ -39,6 +47,8 @@
   negativo como valor preenchido; só nulo recusa.
 
 ## Handoff
+
+Ocorrências da PCFI implementadas no gadget em 2026-12-02. T1–T8 feitas no código. UAT no Om pendente. Fonte: `.specs/features/pcfi-ocorrencias/tasks.md`. Evoluir para evento Java ficou adiado.
 
 Dashboard `facilita/apuracao-faturas` com rotinas em GET_FACILITA.
 Botões 77, 78 e 79 ligados. Painel lateral reordenado em 2026-10-01.

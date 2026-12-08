@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCFI — mockup de recebimento e qualidade</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --panel-muted: #f8fafc;
+      --ink: #17202b;
+      --muted: #5f6f82;
+      --line: #d8dee7;
+      --line-strong: #bcc9d8;
+      --brand: #0f5f77;
+      --brand-2: #0b485b;
+      --accent: #e1f1f5;
+      --focus: #d26a00;
+      --warn: #9a5b00;
+      --warn-bg: #fff6e8;
+      --danger: #ad2f2f;
+      --danger-bg: #fdecec;
+      --ok: #1f6b45;
+      --ok-bg: #e7f6ee;
+      --info-bg: #e8f3f7;
+      --radius-sm: 8px;
+      --radius-md: 13px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .stage {
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .shell[data-largura="tablet"] { max-width: 820px; }
+    .shell[data-largura="celular"] { max-width: 390px; }
+
+    .banner {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border: 1px solid #c5d8e0;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--brand-2);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      margin: 0;
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 2px 0 4px;
+      font-size: 28px;
+      line-height: 1.15;
+    }
+
+    h2 { margin: 0; font-size: 17px; }
+
+    .muted { margin: 0; color: var(--muted); }
+    .small { font-size: 12px; }
+
+    .toolbar, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      min-height: 40px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-weight: 700;
+    }
+
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-2); }
+    .btn-secondary { border-color: var(--line); background: #e8eef6; color: #26354d; }
+    .btn-ghost { border-color: var(--line); background: var(--panel); color: #44516a; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .panel + .panel,
+    .panel + .callout,
+    .callout + .panel,
+    .callout + .actions,
+    .panel + .actions { margin-top: 12px; }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr 0.8fr 1.2fr 0.8fr;
+      gap: 10px;
+      padding: 14px 16px 16px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    textarea { min-height: 84px; resize: vertical; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #edf1f6;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--panel-muted);
+      color: #526078;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:hover { background: #f3f8fa; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .marca-atraso,
+    tr.linha-atraso td {
+      background: #f4c7c7;
+    }
+
+    tbody tr.linha-atraso:hover td { background: #efb4b4; }
+
+    .atraso-detalhe {
+      display: block;
+      margin-top: 4px;
+      color: #7a2222;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-L { background: #eef1f4; color: #44516a; }
+    .pill-Q { background: var(--info-bg); color: var(--brand-2); }
+    .pill-A { background: var(--warn-bg); color: var(--warn); }
+    .pill-C { background: var(--ok-bg); color: var(--ok); }
+    .pill-N, .pill-X { background: var(--danger-bg); color: var(--danger); }
+    .pill-F { background: #eef1f4; color: #44516a; }
+
+    .entrada-nao { color: var(--muted); }
+    .entrada-parcial { color: var(--warn); font-weight: 700; }
+    .entrada-total { color: var(--ok); font-weight: 700; }
+
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .callout strong { display: block; margin-bottom: 4px; }
+    .callout p { margin: 0; }
+    .callout-info { background: var(--info-bg); color: var(--brand-2); }
+    .callout-warn { background: var(--warn-bg); color: #6d4200; }
+    .callout-ok { background: var(--ok-bg); color: #145233; }
+    .callout-danger { background: var(--danger-bg); color: #7d2222; }
+
+    .context {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px 16px;
+    }
+
+    .context span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .context strong { display: block; margin-top: 2px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 14px 16px;
+    }
+
+    .pad { padding: 14px 16px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+
+    .anexo {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      margin: 0 16px 14px;
+      padding: 10px 12px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--panel-muted);
+    }
+
+    .empty {
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .dominio { margin-top: 16px; }
+
+    .item-card {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .item-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    .item-kicker {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--brand);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .item-head h3 { font-size: 16px; }
+    .item-head p { margin: 3px 0 0; }
+
+    .item-body { padding: 14px 16px 16px; }
+
+    .item-section {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .item-section legend {
+      padding: 0 6px;
+      color: var(--brand-2);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .quality-fields,
+    .qty-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin-top: 12px;
+    }
+
+    .checkline {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      margin-top: 0;
+      font-weight: 700;
+    }
+
+    .checkline input { width: 18px; height: 18px; }
+
+    .subrows { margin-top: 10px; }
+
+    .subrow {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr 0.9fr 0.9fr auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .item-card .anexo { margin: 12px 0 0; }
+
+    .shell[data-largura="celular"] .quality-fields,
+    .shell[data-largura="celular"] .qty-grid,
+    .shell[data-largura="celular"] .subrow,
+    .shell[data-largura="tablet"] .quality-fields {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .shell[data-largura="celular"] .subrow { grid-template-columns: 1fr; }
+
+    .shell[data-largura="celular"] .filters,
+    .shell[data-largura="celular"] .context,
+    .shell[data-largura="celular"] .form-grid,
+    .shell[data-largura="tablet"] .filters {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .shell[data-largura="celular"] .topbar,
+    .shell[data-largura="celular"] .panel-head,
+    .shell[data-largura="celular"] .anexo {
+      flex-direction: column;
+    }
+
+    .shell[data-largura="celular"] h1 { font-size: 22px; }
+
+    @media (max-width: 900px) {
+      .filters, .context { grid-template-columns: 1fr 1fr; }
+      .topbar { flex-direction: column; }
+    }
+
+    @media (max-width: 640px) {
+      .filters, .form-grid, .context { grid-template-columns: 1fr; }
+      .stage { padding: 10px; }
+      h1 { font-size: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="shell" id="shell" data-largura="desktop">
+      <p class="banner">Mockup para avaliação. A tela do Sankhya ainda não foi alterada. Os dados são exemplo.</p>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Link · Ana Ribeiro · CODUSU 1842</p>
+          <h1>PCFI — recebimento e qualidade</h1>
+          <p class="muted">CR 120 Produção · TOP 1401. A conferência não trata o fiscal. A entrada da OC aparece como não liberada, parcial ou total.</p>
+        </div>
+        <div class="toolbar" role="group" aria-label="Largura de avaliação">
+          <button class="btn btn-ghost" type="button" data-largura="desktop" aria-pressed="true">Desktop</button>
+          <button class="btn btn-ghost" type="button" data-largura="tablet" aria-pressed="false">Tablet</button>
+          <button class="btn btn-ghost" type="button" data-largura="celular" aria-pressed="false">Celular</button>
+        </div>
+      </header>
+      <main id="app"></main>
+    </div>
+  </div>
+  <script>
+    const STATUS = {
+      L: "Em lançamento",
+      Q: "Aguardando qualidade",
+      F: "Aguardando fiscal",
+      C: "Concluído",
+      X: "Cancelado",
+      N: "Negado",
+      A: "Aguardando Aprovação Técnica"
+    };
+
+    const DIVERGENCIA = [
+      { value: "N", label: "Nenhuma" },
+      { value: "E", label: "Especificação" },
+      { value: "Q", label: "Quantidade" },
+      { value: "A", label: "Ambas" }
+    ];
+
+    const pedidos = [
+      { oc: "45821", op: "OP-3310", data: "18/11/2026", prevista: "25/11/2026", iso: "2026-11-18", empresa: "1", empresaNome: "Link Indústria", fornecedor: "902 Metalúrgica Aurora", cr: "120 Produção", pendente: "60 UN", nu: "120334" },
+      { oc: "45890", op: "OP-3388", data: "20/11/2026", prevista: "22/11/2026", iso: "2026-11-20", empresa: "1", empresaNome: "Link Indústria", fornecedor: "1184 Química Norte", cr: "120 Produção", pendente: "0 KG", nu: "120401" },
+      { oc: "45902", op: "OP-3402", data: "22/11/2026", prevista: "28/11/2026", iso: "2026-11-22", empresa: "1", empresaNome: "Link Indústria", fornecedor: "774 Embalagens Sul", cr: "120 Produção", pendente: "1.200 UN", nu: "120455" },
+      { oc: "45710", op: "OP-3201", data: "10/11/2026", prevista: "12/11/2026", iso: "2026-11-10", empresa: "1", empresaNome: "Link Indústria", fornecedor: "551 Polímeros Vale", cr: "120 Produção", pendente: "0 UN", nu: "120210" },
+      { oc: "45688", op: "OP-3184", data: "14/11/2026", prevista: "16/11/2026", iso: "2026-11-14", empresa: "1", empresaNome: "Link Indústria", fornecedor: "902 Metalúrgica Aurora", cr: "120 Produção", pendente: "60 UN", nu: "120188" },
+      { oc: "45640", op: "OP-3160", data: "12/11/2026", prevista: "15/11/2026", iso: "2026-11-12", empresa: "3", empresaNome: "Link Filial", fornecedor: "330 Insumos Leste", cr: "120 Produção", pendente: "40 UN", nu: "120166" }
+    ];
+
+    const state = {
+      tela: "lista",
+      ordemId: "45688",
+      aprovada45890: false,
+      empresa: "1",
+      inicio: "2026-11-01",
+      fim: "2026-11-24",
+      fornecedor: "",
+      nu: ""
+    };
+
+    const fluxo = {};
+
+    function atual() {
+      const oc = state.ordemId;
+      if (!fluxo[oc]) {
+        fluxo[oc] = {
+          nf: oc === "45821" ? "77120" : oc === "45890" ? "88014" : "",
+          obs: "",
+          fecho: "aberto",
+          negativa: "fechada",
+          motivo: "",
+          erro: "",
+          itens: null
+        };
+      }
+      if (!fluxo[oc].itens) fluxo[oc].itens = catalogo(oc);
+      return fluxo[oc];
+    }
+
+    function catalogo(oc) {
+      if (oc === "45902") {
+        return [itemBase("88041", "44102", "Caixa papelão 400×300", 1200, "UN", "800", "N", false)];
+      }
+      if (oc === "45890") {
+        return [itemBase("22018", "11880", "Resina epóxi", 40, "KG", "40", "E", true, "Cor fora da especificação.", "R-07")];
+      }
+      return [
+        itemBase("44120", "33012", "Chapa de aço 3,00 mm", 240, "UN", "180", "E", true, "Espessura abaixo do pedido.", "A-19", "chapa-lote-a.jpg"),
+        itemBase("44188", "22077", "Parafuso M8", 500, "UN", "500", "N", false)
+      ];
+    }
+
+    function itemBase(seq, cod, nome, pendente, un, qtd, divergencia, mp, obs, lote, imagem) {
+      return {
+        seq: seq,
+        cod: cod,
+        nome: nome,
+        pendente: pendente,
+        un: un,
+        qtd: qtd,
+        embalagem: "I",
+        divergencia: divergencia,
+        improprio: false,
+        qtdImpropria: "",
+        mp: mp,
+        bem: false,
+        obs: obs || "",
+        imagem: imagem || "",
+        lotes: lote ? [{ nro: lote, qtd: qtd, fab: "2026-10-02", val: "2028-10-02" }] : [],
+        pats: []
+      };
+    }
+
+    const app = document.getElementById("app");
+    const shell = document.getElementById("shell");
+
+    document.querySelectorAll("button[data-largura]").forEach((botao) => {
+      botao.addEventListener("click", () => {
+        shell.dataset.largura = botao.dataset.largura;
+        document.querySelectorAll("button[data-largura]").forEach((item) => {
+          item.setAttribute("aria-pressed", String(item === botao));
+        });
+      });
+    });
+
+    function pedido(id) {
+      return pedidos.find((item) => item.oc === id) || pedidos[0];
+    }
+
+    function statusDa(oc) {
+      const item = fluxo[oc];
+      if (oc === "45890") {
+        if (item && item.negativa === "aplicada") return "N";
+        if (item && item.fecho === "concluido") return "C";
+        if (state.aprovada45890) return "C";
+        return "A";
+      }
+      if (oc === "45821" || oc === "45902") {
+        if (item && item.negativa === "aplicada") return "N";
+        if (item && item.fecho === "tecnica") return "A";
+        if (item && item.fecho === "concluido") return "C";
+        if (oc === "45821") return "Q";
+        return item && item.nf ? "Q" : "L";
+      }
+      return { "45710": "C", "45688": "C", "45640": "N" }[oc];
+    }
+
+    function entradaDa(oc) {
+      const status = statusDa(oc);
+      if (status !== "C") return "nao";
+      if (oc === "45710") return "total";
+      return saldoAberto(oc) > 0 ? "parcial" : "total";
+    }
+
+    function entradaHtml(tipo) {
+      if (tipo === "total") return '<span class="entrada-total">Liberada total</span>';
+      if (tipo === "parcial") return '<span class="entrada-parcial">Liberada parcial</span>';
+      return '<span class="entrada-nao">Não liberada</span>';
+    }
+
+    const HOJE = "2026-11-24";
+
+    function previstaIso(item) {
+      const partes = item.prevista.split("/");
+      return partes[2] + "-" + partes[1] + "-" + partes[0];
+    }
+
+    function atrasoDa(oc) {
+      const item = pedido(oc);
+      const prevista = previstaIso(item);
+      if (prevista >= HOJE) return 0;
+      const status = statusDa(oc);
+      if (status === "N" || status === "X") return 0;
+      if (status === "C" && saldoAberto(oc) <= 0) return 0;
+      const dias = Math.round((Date.parse(HOJE) - Date.parse(prevista)) / 86400000);
+      return dias > 0 ? dias : 0;
+    }
+
+    function detalheAtraso(oc) {
+      const dias = atrasoDa(oc);
+      if (!dias) return "";
+      return '<span class="atraso-detalhe">Em atraso · ' + dias + (dias === 1 ? " dia" : " dias") + "</span>";
+    }
+
+    function pill(codigo) {
+      return '<span class="pill pill-' + codigo + '">' + codigo + " · " + STATUS[codigo] + "</span>";
+    }
+
+    function inteiro(valor) {
+      if (valor === "" || valor === null || valor === undefined) return "";
+      const numero = Number(valor);
+      if (!Number.isFinite(numero)) return "";
+      return String(Math.max(0, Math.round(numero)));
+    }
+
+    function esc(valor) {
+      return String(valor)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function dentroDoPeriodo(iso) {
+      return (!state.inicio || iso >= state.inicio) && (!state.fim || iso <= state.fim);
+    }
+
+    function visiveis() {
+      const fornecedor = state.fornecedor.trim().toLowerCase();
+      const nu = state.nu.trim();
+      return pedidos.filter((item) => {
+        if (item.empresa !== state.empresa) return false;
+        if (!dentroDoPeriodo(item.iso)) return false;
+        if (fornecedor && !item.fornecedor.toLowerCase().includes(fornecedor)) return false;
+        if (nu && item.oc.indexOf(nu) === -1 && item.nu.indexOf(nu) === -1) return false;
+        return true;
+      });
+    }
+
+    function saldoAberto(oc) {
+      const itens = fluxo[oc] && fluxo[oc].itens;
+      if (!itens) {
+        if (oc === "45890" || oc === "45710") return 0;
+        if (oc === "45902") return 1200;
+        return 60;
+      }
+      return itens.reduce((soma, item) => soma + Math.max(0, Number(item.pendente) - Number(item.qtd || 0)), 0);
+    }
+
+    function temDivergencia() {
+      return atual().itens.some((item) => item.divergencia !== "N");
+    }
+
+    function labelDivergencia() {
+      const item = atual().itens.find((atualItem) => atualItem.divergencia !== "N");
+      const valor = item ? item.divergencia : "N";
+      return DIVERGENCIA.find((opcao) => opcao.value === valor).label;
+    }
+
+    function destino(oc) {
+      const status = statusDa(oc);
+      if (status === "L") return { tela: "recebimento", rotulo: "Conferir" };
+      if (status === "Q" || status === "A") return { tela: "qualidade", rotulo: "Qualidade" };
+      return { tela: "ordem", rotulo: status === "N" ? "Ver" : "Abrir" };
+    }
+
+    function abrir(id) {
+      state.ordemId = id;
+      state.tela = "ordem";
+      render();
+    }
+
+    function render() {
+      if (state.tela === "lista") app.innerHTML = telaLista();
+      else if (state.tela === "ordem") app.innerHTML = telaOrdem();
+      else if (state.tela === "recebimento") app.innerHTML = telaRecebimento();
+      else app.innerHTML = telaQualidade();
+      ligar();
+    }
+
+    function telaLista() {
+      const linhas = visiveis().map((item) => {
+        const status = statusDa(item.oc);
+        const acaoGrade = destino(item.oc);
+        const atraso = atrasoDa(item.oc);
+        const rotuloAtraso = atraso
+          ? ' aria-label="' + STATUS[status] + ", em atraso há " + atraso + (atraso === 1 ? " dia" : " dias") + ". Data prevista " + item.prevista + '."'
+          : "";
+        return "<tr" + (atraso ? ' class="linha-atraso"' : "") + ">"
+          + "<td>" + item.oc + "</td>"
+          + "<td>" + item.op + "</td>"
+          + "<td>" + item.data + "</td>"
+          + "<td>" + item.prevista + (atraso ? detalheAtraso(item.oc) : "") + "</td>"
+          + "<td>" + esc(item.fornecedor) + "</td>"
+          + "<td class=\"num\">" + item.pendente + "</td>"
+          + "<td" + rotuloAtraso + ">" + pill(status) + detalheAtraso(item.oc) + "</td>"
+          + "<td>" + entradaHtml(entradaDa(item.oc)) + "</td>"
+          + "<td><button class=\"btn btn-secondary\" type=\"button\" data-destino=\"" + acaoGrade.tela + "\" data-oc=\"" + item.oc + "\">" + acaoGrade.rotulo + "</button></td>"
+          + "</tr>";
+      }).join("");
+
+      const corpo = linhas || '<tr><td class="empty" colspan="9">Nenhuma OC neste filtro. A OC 46010 do CR 310 Administrativo não entra nesta grade.</td></tr>';
+
+      return ''
+        + '<section class="panel" aria-labelledby="titulo-filtros">'
+        + '<div class="panel-head"><div><h2 id="titulo-filtros">Ordens do seu CR</h2><p class="muted">Filtros da própria tela. O painel do gadget não abre ao passar o mouse.</p></div></div>'
+        + '<form class="filters" id="filtros">'
+        + campoSelect("Empresa", "empresa", [["1", "1 — Link Indústria"], ["3", "3 — Link Filial"]], state.empresa)
+        + campoData("Data inicial", "inicio", state.inicio)
+        + campoData("Data final", "fim", state.fim)
+        + campoTexto("Fornecedor", "fornecedor", state.fornecedor, "Nome ou código")
+        + campoTexto("Nº único da OC", "nu", state.nu, "OC ou NU")
+        + "</form>"
+        + '<div class="table-wrap"><table><thead><tr><th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Fornecedor</th><th class="num">Qtd. pendente</th><th>Status</th><th>Entrada</th><th>Conferência</th></tr></thead><tbody>'
+        + corpo
+        + "</tbody></table></div></section>"
+        + '<p class="muted small" style="margin-top:8px">Em atraso: data prevista anterior a 24/11/2026, com conferência ainda aberta ou saldo pendente. Concluída sem saldo e negada não ficam vermelhas. Conferir abre o recebimento. Qualidade abre a conferência dos itens.</p>'
+        + dominio();
+    }
+
+    function campoTexto(rotulo, nome, valor, placeholder) {
+      return '<label>' + rotulo + '<input name="' + nome + '" value="' + esc(valor) + '" placeholder="' + esc(placeholder) + '"></label>';
+    }
+
+    function campoData(rotulo, nome, valor) {
+      return '<label>' + rotulo + '<input type="date" name="' + nome + '" value="' + esc(valor) + '"></label>';
+    }
+
+    function campoSelect(rotulo, nome, opcoes, valor) {
+      const html = opcoes.map((opcao) => {
+        const selected = opcao[0] === valor ? " selected" : "";
+        return '<option value="' + opcao[0] + '"' + selected + '>' + esc(opcao[1]) + "</option>";
+      }).join("");
+      return '<label>' + rotulo + '<select name="' + nome + '">' + html + "</select></label>";
+    }
+
+    function dominio() {
+      const linhas = [
+        ["L", "Conferência ainda não salva. Entrada não liberada."],
+        ["Q", "Recebimento salvo. Entrada não liberada."],
+        ["F", "Fora da conferência."],
+        ["C", "Qualidade sem divergência, ou A depois da aprovação."],
+        ["X", "Entrada não liberada."],
+        ["N", "Negativa confirmada da PCFI inteira. Permanece N."],
+        ["A", "Divergência na qualidade. Volta para C após a aprovação, com histórico."]
+      ].map((item) => "<tr><td>" + item[0] + "</td><td>" + STATUS[item[0]] + "</td><td>" + item[1] + "</td></tr>").join("");
+      return '<section class="panel dominio"><div class="panel-head"><div><h2>STATUSPCFI em AD_PCFI</h2><p class="muted">Aprovado com ressalva não existe.</p></div></div><div class="table-wrap"><table><thead><tr><th>Valor</th><th>Opção</th><th>Uso na tela</th></tr></thead><tbody>' + linhas + "</tbody></table></div></section>";
+    }
+
+    function resumoConferencia(item, status) {
+      const andamento = fluxo[item.oc];
+      const recebimento = item.oc === "45902"
+        ? '<button class="btn btn-primary" type="button" data-ir="recebimento">Conferir recebimento</button>'
+        : '<button class="btn btn-primary" type="button" data-ir="qualidade">Conferir qualidade</button><button class="btn btn-secondary" type="button" data-ir="recebimento">Conferir recebimento</button>';
+      if (andamento && andamento.negativa === "aplicada") {
+        return callout("danger", "N — Negado para a PCFI inteira", "Motivo confirmado: " + esc(andamento.motivo) + ". O status permanece N e a entrada não libera.");
+      }
+      if (status === "A") {
+        return callout("warn", "A — Aguardando Aprovação Técnica", "A qualidade registrou " + labelDivergencia().toLowerCase() + ". A entrada permanece não liberada.")
+          + '<div class="actions"><button class="btn btn-primary" type="button" data-ir="qualidade">Abrir qualidade</button></div>';
+      }
+      if (status === "C") {
+        const passagem = andamento && andamento.itens
+          ? andamento.itens.some((atualItem) => atualItem.divergencia !== "N")
+          : false;
+        return callout("ok", passagem ? "Concluído depois da aprovação" : "Concluído sem passagem por A", passagem
+          ? "O histórico guarda a divergência, a aprovação e a conclusão. Entrada " + (entradaDa(item.oc) === "total" ? "liberada total" : "liberada parcial") + "."
+          : "Não houve divergência, então não houve aprovação técnica. Entrada " + (entradaDa(item.oc) === "total" ? "liberada total" : "liberada parcial") + ".");
+      }
+      if (item.oc === "45902" && status === "L") {
+        return '<p class="muted">Nenhuma PCFI gravada. Caixa papelão 400×300, 1.200 UN pendentes. Entrada não liberada.</p>'
+          + '<div class="actions">' + recebimento + "</div>";
+      }
+      return '<p class="muted">PCFI 1044, NF 77120. Saldo de 60 UN. Entrada não liberada.</p><div class="actions">' + recebimento + "</div>";
+    }
+
+    function telaOrdem() {
+      const item = pedido(state.ordemId);
+      const status = statusDa(item.oc);
+      let corpo = "";
+      if (item.oc === "45688") {
+        corpo = callout("ok", "Entrada liberada parcial", "PCFI 1028, NF 75102. STATUSPCFI está em C. Ainda há saldo de 60 UN.")
+          + historico([
+            ["16/11/2026", "Qualidade registrou divergência de especificação no item 33012", "Ana Ribeiro"],
+            ["17/11/2026", "Aprovação técnica. STATUSPCFI estava em A", "A divergência permanece no histórico"],
+            ["17/11/2026", "Concluído. STATUSPCFI voltou para C", "Entrada liberada parcial"]
+          ]);
+      } else if (item.oc === "45890") {
+        corpo = state.aprovada45890
+          ? callout("ok", "Concluído, com a divergência preservada", "STATUSPCFI voltou para C e a entrada foi liberada total.")
+          : callout("warn", "A — Aguardando Aprovação Técnica", "A entrada permanece não liberada. Aprovar devolve o status para C sem apagar a divergência.")
+          + historico(state.aprovada45890
+            ? [
+                ["20/11/2026", "Qualidade registrou divergência de especificação no item 22018", "Ana Ribeiro"],
+                ["24/11/2026", "Aprovação técnica. A PCFI saiu de A", "Divergência preservada"],
+                ["24/11/2026", "Concluído. STATUSPCFI = C", "Entrada liberada total"]
+              ]
+            : [
+                ["20/11/2026", "Qualidade registrou divergência de especificação no item 22018", "Ana Ribeiro"],
+                ["20/11/2026", "Aguardando Aprovação Técnica. STATUSPCFI = A", "Entrada não liberada"]
+              ])
+          + '<div class="actions" style="margin-top:12px">'
+          + (state.aprovada45890
+            ? '<button class="btn btn-secondary" type="button" data-acao="desfazer">Desfazer aprovação</button>'
+            : '<button class="btn btn-primary" type="button" data-acao="aprovar-ordem">Aprovar e concluir</button>')
+          + "</div>";
+      } else if (item.oc === "45821" || item.oc === "45902") {
+        corpo = resumoConferencia(item, status);
+      } else if (item.oc === "45710") {
+        corpo = callout("ok", "Entrada liberada total", "PCFI 1019, NF 74088. Qualidade sem divergência e sem saldo. STATUSPCFI = C. Não houve passagem por A.");
+      } else {
+        corpo = callout("danger", "N — Negado para a PCFI inteira", "PCFI 1033, NF 76990. Motivo confirmado: embalagem avariada em todo o recebimento. O status permanece N.");
+      }
+
+      return '<section class="panel"><div class="panel-head"><div><h2>OC ' + item.oc + " — " + esc(item.fornecedor) + '</h2><p class="muted">NU ' + item.nu + " · " + item.empresaNome + " · " + item.cr + "</p></div>"
+        + '<button class="btn btn-ghost" type="button" data-ir="lista">Voltar às ordens</button></div>'
+        + '<div class="context"><div class="' + (atrasoDa(item.oc) ? "marca-atraso" : "") + '"><span>Status</span><strong>' + pill(status) + "</strong>" + detalheAtraso(item.oc) + '</div><div><span>Entrada</span><strong>' + entradaHtml(entradaDa(item.oc)) + '</strong></div><div><span>Pendente</span><strong>' + item.pendente + '</strong></div><div><span>Prevista</span><strong>' + item.prevista + "</strong>" + detalheAtraso(item.oc) + "</div></div></section>"
+        + '<section class="panel"><div class="pad stack">' + corpo + "</div></section>";
+    }
+
+    function historico(linhas) {
+      const corpo = linhas.map((linha) => "<tr><td>" + linha[0] + "</td><td>" + linha[1] + "</td><td>" + linha[2] + "</td></tr>").join("");
+      return '<div class="table-wrap"><table><thead><tr><th>Quando</th><th>Registro</th><th>Efeito</th></tr></thead><tbody>' + corpo + "</tbody></table></div>";
+    }
+
+    function callout(tom, titulo, texto) {
+      return '<div class="callout callout-' + tom + '"><strong>' + titulo + "</strong><p>" + texto + "</p></div>";
+    }
+
+    function numero(valor) {
+      return Number(valor || 0).toLocaleString("pt-BR");
+    }
+
+    function telaRecebimento() {
+      const item = pedido(state.ordemId);
+      const etapa = atual();
+      return cabecalhoEtapa("Conferência de recebimento", item, "Quantidade, nota fiscal e imagem. A qualidade vem na etapa seguinte.")
+        + '<form id="form-etapa">'
+        + '<section class="panel"><div class="panel-head"><div><h2>Identificação do recebimento</h2><p class="muted">O número da nota fiscal é obrigatório.</p></div></div>'
+        + '<div class="form-grid">'
+        + campoTexto("Número da nota fiscal", "nf", etapa.nf, "Obrigatório para salvar")
+        + '<label>Observação geral<textarea name="obs">' + esc(etapa.obs) + "</textarea></label>"
+        + "</div></section>"
+        + etapa.itens.map((atualItem) => cartaoItem(atualItem, false)).join("")
+        + '<p class="muted" id="aviso-saldo">' + textoSaldo() + "</p>"
+        + (etapa.erro ? callout("danger", "Conferência incompleta", esc(etapa.erro)) : "")
+        + '<div class="actions" style="margin-top:12px">' + blocoNegativa("deste recebimento") + acoesRecebimento() + "</div>"
+        + "</form>";
+    }
+
+    function telaQualidade() {
+      const item = pedido(state.ordemId);
+      const etapa = atual();
+      const status = statusDa(item.oc);
+      return cabecalhoEtapa("Conferência de qualidade", item, "Embalagem, divergência, lote ou patrimônio. Câmera e anexo continuam disponíveis.")
+        + '<form id="form-etapa">'
+        + '<section class="panel"><div class="context"><div><span>Nota fiscal</span><strong>' + esc(etapa.nf || "não informada") + '</strong></div><div class="' + (atrasoDa(item.oc) ? "marca-atraso" : "") + '"><span>Status</span><strong>' + pill(status) + "</strong>" + detalheAtraso(item.oc) + '</div><div><span>Entrada prevista</span><strong>' + (saldoAberto(item.oc) > 0 ? "Parcial" : "Total") + "</strong></div><div><span>Divergência</span><strong>" + esc(labelDivergencia()) + "</strong></div></div></section>"
+        + etapa.itens.map((atualItem) => cartaoItem(atualItem, true)).join("")
+        + (etapa.erro ? callout("danger", "Qualidade incompleta", esc(etapa.erro)) : "")
+        + '<div class="stack" style="margin-top:12px">' + fechoQualidade(status) + blocoNegativa("a PCFI inteira") + acoesQualidade(status) + "</div>"
+        + "</form>";
+    }
+
+    function fechoQualidade(status) {
+      if (atual().negativa === "aplicada") return "";
+      if (status === "A") {
+        return callout("warn", "A — Aguardando Aprovação Técnica", "A qualidade registrou " + labelDivergencia().toLowerCase() + ". Aprovar devolve o status para C e mantém a divergência no histórico. Aprovado com ressalva não existe.")
+          + '<div class="actions"><button class="btn btn-primary" type="button" data-acao="aprovar-fecho">Aprovar e concluir</button></div>';
+      }
+      if (status === "C") {
+        return (temDivergencia()
+          ? callout("ok", "Concluído depois da aprovação", "STATUSPCFI voltou para C. O histórico guarda a divergência, a aprovação e a conclusão.")
+          : callout("ok", "Concluído sem passagem por A", "STATUSPCFI = C. Não houve divergência, então não houve aprovação técnica."))
+          + '<div class="actions"><button class="btn btn-secondary" type="button" data-acao="refazer">Refazer conclusão</button></div>';
+      }
+      return temDivergencia()
+        ? callout("info", "Concluir leva para A", "Há divergência em ao menos um item. STATUSPCFI fica A e a entrada não libera.")
+        : callout("info", "Concluir leva para C", "Sem divergência. STATUSPCFI fica C e a entrada libera conforme o saldo restante.");
+    }
+
+    function cartaoItem(item, qualidade) {
+      const qtd = '<label>Quantidade recebida *<input data-seq="' + item.seq + '" data-k="qtd" type="number" min="0" max="' + item.pendente + '" step="1" inputmode="numeric" value="' + esc(inteiro(item.qtd)) + '"' + (qualidade ? " readonly" : "") + "></label>";
+      const obs = '<label>Observação do item<input data-seq="' + item.seq + '" data-k="obs" value="' + esc(item.obs) + '"></label>';
+      let corpo = '<fieldset class="item-section"><legend>Quantidade e recebimento</legend><div class="qty-grid">' + qtd + obs + "</div>" + blocoImagem(item) + "</fieldset>";
+      if (qualidade) corpo += qualidadeItem(item);
+      return '<article class="item-card"><div class="item-head"><div><span class="item-kicker">Item ' + item.seq + "</span><h3>" + item.cod + " — " + esc(item.nome) + "</h3><p>Pendente: " + numero(item.pendente) + " " + item.un + "</p></div></div><div class=\"item-body\">" + corpo + "</div></article>";
+    }
+
+    function qualidadeItem(item) {
+      const opcoesDiv = DIVERGENCIA.map((opcao) => [opcao.value, opcao.label]);
+      const opcoesEmb = [["I", "Íntegra"], ["A", "Avariada"]];
+      const improprio = item.improprio
+        ? '<label>Qtd. imprópria *<input data-seq="' + item.seq + '" data-k="qtdImpropria" type="number" min="0" step="1" inputmode="numeric" value="' + esc(inteiro(item.qtdImpropria)) + '"></label>'
+        : "";
+      return '<fieldset class="item-section"><legend>Qualidade do item</legend><div class="quality-fields">'
+        + campoSelectItem(item.seq, "embalagem", "Embalagem", opcoesEmb, item.embalagem)
+        + campoSelectItem(item.seq, "divergencia", "Divergência", opcoesDiv, item.divergencia)
+        + improprio
+        + '</div><div class="checks">'
+        + '<label class="checkline"><input data-seq="' + item.seq + '" data-k="improprio" type="checkbox"' + (item.improprio ? " checked" : "") + ">Item impróprio</label>"
+        + '<label class="checkline"><input data-seq="' + item.seq + '" data-k="mp" type="checkbox"' + (item.mp ? " checked" : "") + ">Matéria-prima</label>"
+        + '<label class="checkline"><input data-seq="' + item.seq + '" data-k="bem" type="checkbox"' + (item.bem ? " checked" : "") + ">Patrimônio</label>"
+        + "</div></fieldset>"
+        + (item.mp ? lotesItem(item) : "")
+        + (item.bem ? patsItem(item) : "");
+    }
+
+    function campoSelectItem(seq, chave, rotulo, opcoes, valor) {
+      const html = opcoes.map((opcao) => '<option value="' + opcao[0] + '"' + (opcao[0] === valor ? " selected" : "") + ">" + esc(opcao[1]) + "</option>").join("");
+      return "<label>" + rotulo + '<select data-seq="' + seq + '" data-k="' + chave + '">' + html + "</select></label>";
+    }
+
+    function lotesItem(item) {
+      const linhas = item.lotes.map((lote, indice) => '<div class="subrow">'
+        + '<label>Número do lote *<input data-seq="' + item.seq + '" data-lote="' + indice + '" data-lk="nro" value="' + esc(lote.nro) + '"></label>'
+        + '<label>Quantidade *<input data-seq="' + item.seq + '" data-lote="' + indice + '" data-lk="qtd" type="number" min="0" step="1" inputmode="numeric" value="' + esc(inteiro(lote.qtd)) + '"></label>'
+        + '<label>Fabricação *<input data-seq="' + item.seq + '" data-lote="' + indice + '" data-lk="fab" type="date" value="' + esc(lote.fab) + '"></label>'
+        + '<label>Validade *<input data-seq="' + item.seq + '" data-lote="' + indice + '" data-lk="val" type="date" value="' + esc(lote.val) + '"></label>'
+        + '<button class="btn btn-ghost" type="button" data-acao="remover-lote" data-seq="' + item.seq + '" data-indice="' + indice + '">Remover</button>'
+        + "</div>").join("");
+      return '<fieldset class="item-section" style="margin-top:12px"><legend>Lotes da matéria-prima</legend><p class="muted">Número, quantidade, fabricação e validade são obrigatórios. A soma dos lotes precisa fechar a quantidade recebida.</p><div class="subrows">' + linhas + '</div><div class="actions" style="margin-top:8px"><button class="btn btn-secondary" type="button" data-acao="add-lote" data-seq="' + item.seq + '">Adicionar lote</button></div></fieldset>';
+    }
+
+    function patsItem(item) {
+      const linhas = item.pats.map((pat, indice) => '<div class="subrow" style="grid-template-columns:1fr auto">'
+        + '<label>Número do patrimônio *<input data-seq="' + item.seq + '" data-pat="' + indice + '" data-lk="nro" value="' + esc(pat.nro) + '"></label>'
+        + '<button class="btn btn-ghost" type="button" data-acao="remover-pat" data-seq="' + item.seq + '" data-indice="' + indice + '">Remover</button></div>').join("");
+      return '<fieldset class="item-section" style="margin-top:12px"><legend>Patrimônio</legend><p class="muted">Um número para cada unidade recebida.</p><div class="subrows">' + linhas + '</div><div class="actions" style="margin-top:8px"><button class="btn btn-secondary" type="button" data-acao="add-pat" data-seq="' + item.seq + '">Adicionar patrimônio</button></div></fieldset>';
+    }
+
+    function textoSaldo() {
+      const saldo = saldoAberto(state.ordemId);
+      if (saldo > 0) return "Esta conferência deixa saldo. A entrada, quando liberada, será parcial.";
+      return "Esta conferência encerra o saldo. A entrada, quando liberada, será total.";
+    }
+
+    function cabecalhoEtapa(titulo, item, detalhe) {
+      return '<section class="panel"><div class="panel-head"><div><h2>' + titulo + "</h2><p class=\"muted\">OC " + item.oc + " · " + esc(item.fornecedor) + " · " + detalhe + "</p></div>"
+        + '<button class="btn btn-ghost" type="button" data-ir="ordem">Voltar à ordem</button></div></section>';
+    }
+
+    function blocoImagem(item) {
+      const texto = item.imagem ? esc(item.imagem) + " · 240 KB" : "Nenhuma imagem neste item.";
+      return '<div class="anexo"><span>' + texto + '</span><span class="actions"><button class="btn btn-secondary" type="button" data-acao="camera" data-seq="' + item.seq + '">Abrir câmera</button><button class="btn btn-secondary" type="button" data-acao="anexo" data-seq="' + item.seq + '">Anexar imagem</button></span></div>';
+    }
+
+    function blocoNegativa(alvo) {
+      if (atual().negativa === "confirma") {
+        return callout("danger", "Confirmar a negativa da PCFI inteira?", "Todos os itens são negados juntos. Não há negativa de um item só. " + alvo.charAt(0).toUpperCase() + alvo.slice(1) + " fica em N e não volta.")
+          + '<label>Motivo da negativa<textarea name="motivo" id="motivo">' + esc(atual().motivo) + "</textarea></label>"
+          + '<div class="actions"><button class="btn btn-danger" type="button" data-acao="confirmar-negativa">Confirmar negativa</button><button class="btn btn-ghost" type="button" data-acao="cancelar-negativa">Voltar</button></div>';
+      }
+      if (atual().negativa === "aplicada") {
+        return callout("danger", "PCFI negada por completo", "STATUSPCFI = N. Motivo: " + esc(atual().motivo.trim() || "não informado") + ". A entrada não libera.");
+      }
+      return "";
+    }
+
+    function acoesRecebimento() {
+      if (atual().negativa !== "fechada") return "";
+      return '<div class="actions"><button class="btn btn-ghost" type="button" data-acao="negar">Negar PCFI</button><button class="btn btn-primary" type="button" data-acao="salvar">Salvar recebimento</button></div>';
+    }
+
+    function acoesQualidade(status) {
+      if (atual().negativa !== "fechada" || status === "A" || status === "C" || status === "N") return "";
+      return '<div class="actions"><button class="btn btn-primary" type="button" data-acao="concluir">Concluir qualidade</button><button class="btn btn-ghost" type="button" data-acao="negar">Negar PCFI</button></div>';
+    }
+
+    function lerFiltros() {
+      const form = document.getElementById("filtros");
+      if (!form) return;
+      const dados = new FormData(form);
+      state.empresa = dados.get("empresa");
+      state.inicio = dados.get("inicio");
+      state.fim = dados.get("fim");
+      state.fornecedor = dados.get("fornecedor");
+      state.nu = dados.get("nu");
+    }
+
+    function ligar() {
+      const filtros = document.getElementById("filtros");
+      if (filtros) {
+        filtros.addEventListener("input", () => {
+          lerFiltros();
+          render();
+          const ativo = document.activeElement;
+          if (ativo && ativo.name) {
+            const proximo = app.querySelector('[name="' + ativo.name + '"]');
+            if (proximo) {
+              proximo.focus();
+              if (proximo.setSelectionRange && typeof proximo.value === "string") {
+                const fim = proximo.value.length;
+                proximo.setSelectionRange(fim, fim);
+              }
+            }
+          }
+        });
+      }
+      app.querySelectorAll("[data-destino]").forEach((botao) => {
+        botao.addEventListener("click", () => {
+          state.ordemId = botao.dataset.oc;
+          state.tela = botao.dataset.destino;
+          render();
+        });
+      });
+      app.querySelectorAll("[data-ir]").forEach((botao) => {
+        botao.addEventListener("click", () => {
+          state.tela = botao.dataset.ir;
+          render();
+        });
+      });
+      app.querySelectorAll("[data-acao]").forEach((botao) => {
+        botao.addEventListener("click", () => acao(botao.dataset.acao, botao));
+      });
+      const formEtapa = document.getElementById("form-etapa");
+      if (formEtapa) {
+        formEtapa.addEventListener("input", (evento) => {
+          const campo = evento.target;
+          if (campo.type === "number" && campo.value !== "" && !/^\d+$/.test(campo.value)) {
+            campo.value = inteiro(campo.value);
+          }
+          lerEtapa();
+          if (evento.target.dataset.k === "qtd") {
+            const aviso = document.getElementById("aviso-saldo");
+            if (aviso) aviso.textContent = textoSaldo();
+          }
+        });
+        formEtapa.addEventListener("change", (evento) => {
+          const chave = evento.target.dataset.k;
+          lerEtapa();
+          if (chave === "improprio" || chave === "mp" || chave === "bem" || chave === "divergencia") {
+            if (atual().fecho !== "aberto") atual().fecho = "aberto";
+            render();
+          }
+        });
+      }
+      const motivo = document.getElementById("motivo");
+      if (motivo) {
+        motivo.addEventListener("input", () => {
+          atual().motivo = motivo.value;
+        });
+      }
+    }
+
+    function lerEtapa() {
+      const form = document.getElementById("form-etapa");
+      if (!form) return;
+      const dados = new FormData(form);
+      if (form.querySelector('[name="nf"]')) atual().nf = dados.get("nf") || "";
+      if (form.querySelector('[name="obs"]')) atual().obs = dados.get("obs") || "";
+      form.querySelectorAll("[data-seq][data-k]").forEach((campo) => {
+        const item = atual().itens.find((atualItem) => atualItem.seq === campo.dataset.seq);
+        if (!item) return;
+        if (campo.type === "checkbox") item[campo.dataset.k] = campo.checked;
+        else if (campo.type === "number") item[campo.dataset.k] = inteiro(campo.value);
+        else item[campo.dataset.k] = campo.value;
+      });
+      form.querySelectorAll("[data-lote]").forEach((campo) => {
+        const item = atual().itens.find((atualItem) => atualItem.seq === campo.dataset.seq);
+        const lote = item && item.lotes[Number(campo.dataset.lote)];
+        if (lote) lote[campo.dataset.lk] = campo.type === "number" ? inteiro(campo.value) : campo.value;
+      });
+      form.querySelectorAll("[data-pat]").forEach((campo) => {
+        const item = atual().itens.find((atualItem) => atualItem.seq === campo.dataset.seq);
+        const pat = item && item.pats[Number(campo.dataset.pat)];
+        if (pat) pat[campo.dataset.lk] = campo.value;
+      });
+    }
+
+    function itemDa(seq) {
+      return atual().itens.find((item) => item.seq === seq);
+    }
+
+    function acao(nome, botao) {
+      lerEtapa();
+      const seq = botao && botao.dataset.seq;
+      const item = seq ? itemDa(seq) : null;
+      if (nome === "camera" && item) item.imagem = "captura-camera.jpg";
+      if (nome === "anexo" && item) item.imagem = "anexo-" + item.seq + ".jpg";
+      if (nome === "add-lote" && item) item.lotes.push({ nro: "", qtd: "", fab: "", val: "" });
+      if (nome === "remover-lote" && item) item.lotes.splice(Number(botao.dataset.indice), 1);
+      if (nome === "add-pat" && item) item.pats.push({ nro: "" });
+      if (nome === "remover-pat" && item) item.pats.splice(Number(botao.dataset.indice), 1);
+      if (nome === "negar") atual().negativa = "confirma";
+      if (nome === "cancelar-negativa") atual().negativa = "fechada";
+      if (nome === "confirmar-negativa") {
+        const motivo = document.getElementById("motivo");
+        atual().motivo = motivo ? motivo.value : atual().motivo;
+        if (!atual().motivo.trim()) {
+          motivo.focus();
+          motivo.setAttribute("aria-invalid", "true");
+          return;
+        }
+        atual().negativa = "aplicada";
+        atual().fecho = "aberto";
+        atual().erro = "";
+      }
+      if (nome === "salvar") {
+        if (!String(atual().nf).trim()) {
+          atual().erro = "Informe o número da nota fiscal.";
+          render();
+          const nf = document.querySelector('[name="nf"]');
+          if (nf) nf.focus();
+          return;
+        }
+        const recebidos = atual().itens.filter((atualItem) => Number(atualItem.qtd) > 0);
+        if (!recebidos.length) {
+          atual().erro = "Informe quantidade recebida em ao menos um item.";
+          render();
+          return;
+        }
+        const excedente = atual().itens.find((atualItem) => Number(atualItem.qtd) > Number(atualItem.pendente));
+        if (excedente) {
+          atual().erro = "Item " + excedente.seq + ": quantidade recebida maior que a pendente.";
+          render();
+          return;
+        }
+        atual().erro = "";
+        atual().fecho = "aberto";
+        state.tela = "qualidade";
+      }
+      if (nome === "concluir") {
+        const falha = validarQualidade();
+        if (falha) {
+          atual().erro = falha;
+          render();
+          return;
+        }
+        atual().erro = "";
+        atual().fecho = temDivergencia() ? "tecnica" : "concluido";
+      }
+      if (nome === "aprovar-fecho") {
+        atual().fecho = "concluido";
+        if (state.ordemId === "45890") state.aprovada45890 = true;
+      }
+      if (nome === "aprovar-ordem") state.aprovada45890 = true;
+      if (nome === "desfazer") state.aprovada45890 = false;
+      if (nome === "refazer") atual().fecho = "aberto";
+      render();
+    }
+
+    function validarQualidade() {
+      const ativos = atual().itens.filter((item) => Number(item.qtd) > 0);
+      if (!ativos.length) return "Informe quantidade recebida em ao menos um item.";
+      for (let i = 0; i < ativos.length; i += 1) {
+        const item = ativos[i];
+        if (item.improprio && (Number(item.qtdImpropria) <= 0 || Number(item.qtdImpropria) > Number(item.qtd))) {
+          return "Item " + item.seq + ": quantidade imprópria inválida.";
+        }
+        if (item.mp) {
+          if (!item.lotes.length) return "Item " + item.seq + ": adicione ao menos um lote.";
+          let soma = 0;
+          for (let j = 0; j < item.lotes.length; j += 1) {
+            const lote = item.lotes[j];
+            soma += Number(lote.qtd || 0);
+            if (!String(lote.nro).trim() || Number(lote.qtd) <= 0 || !lote.fab || !lote.val) {
+              return "Item " + item.seq + ": preencha todos os campos dos lotes.";
+            }
+            if (lote.val < lote.fab) return "Item " + item.seq + ": validade anterior à fabricação.";
+          }
+          if (Math.abs(soma - Number(item.qtd)) > 0.0001) {
+            return "Item " + item.seq + ": a soma dos lotes difere da quantidade recebida.";
+          }
+        }
+        if (item.bem) {
+          const preenchidos = item.pats.filter((pat) => String(pat.nro).trim()).length;
+          if (preenchidos !== Number(item.qtd)) {
+            return "Item " + item.seq + ": informe um patrimônio para cada unidade recebida.";
+          }
+        }
+      }
+      return "";
+    }
+
+    render();
+  </script>
+</body>
+</html>

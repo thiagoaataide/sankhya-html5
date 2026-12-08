@@ -297,6 +297,12 @@ test('linhasContagemAnterior copies every counted line, including an unchanged q
   assert.equal(linhas[1].CONTROLE, 'L1');
 });
 
+test('dataHoraSankhya converts the SQL datetime read from the PCFI into the format the save accepts', function () {
+  assert.equal(regras.dataHoraSankhya('2026-12-02 19:07:55.0'), '2026-12-02T19:07:55.000Z');
+  assert.equal(regras.dataHoraSankhya('2026-12-02T13:40:00.000Z'), '2026-12-02T13:40:00.000Z');
+  assert.equal(regras.dataHoraSankhya(''), '');
+});
+
 test('fotoExigida is true only for received items with divergence E or A', function () {
   assert.equal(regras.fotoExigida('E', 2), true);
   assert.equal(regras.fotoExigida('A', 1), true);
@@ -322,6 +328,124 @@ test('fotosDepoisDaDivergencia keeps photos for E and A and clears the others', 
   assert.deepEqual(regras.fotosDepoisDaDivergencia('A', ['a', 'b']), ['a', 'b']);
   assert.deepEqual(regras.fotosDepoisDaDivergencia('N', ['a']), []);
   assert.deepEqual(regras.fotosDepoisDaDivergencia('Q', ['a']), []);
+});
+
+test('ocorrenciasDaQuantidade records lateness when the conference day is after DTPREVENT', function () {
+  var linhas = regras.ocorrenciasDaQuantidade(
+    { DTPREVENT: '2026-03-10' },
+    [{ SEQUENCIA: 1, CODPROD: 50, QTDRECEBIDA: 10, QTDPENDENTE: 10 }],
+    '2026-03-11T12:00:00',
+    null
+  );
+  assert.equal(linhas.length, 1);
+  assert.equal(linhas[0].TIPO, 'A');
+  assert.equal(linhas[0].SEQITEMOC, 0);
+  assert.equal(linhas[0].CODPROD, null);
+  assert.equal(linhas[0].DHOCOR, '2026-03-11T12:00:00');
+});
+
+test('ocorrenciasDaQuantidade does not record lateness on the promised day', function () {
+  var linhas = regras.ocorrenciasDaQuantidade(
+    { DTPREVENT: '10/03/2026' },
+    [{ SEQUENCIA: 1, CODPROD: 50, QTDRECEBIDA: 10, QTDPENDENTE: 10 }],
+    '2026-03-10',
+    null
+  );
+  assert.deepEqual(linhas, []);
+});
+
+test('ocorrenciasDaQuantidade records a partial item below the pending quantity and a missing item', function () {
+  var linhas = regras.ocorrenciasDaQuantidade(
+    { DTPREVENT: '2026-03-10' },
+    [
+      { SEQUENCIA: 1, CODPROD: 50, QTDRECEBIDA: 195, QTDPENDENTE: 200 },
+      { SEQUENCIA: 2, CODPROD: 80, QTDRECEBIDA: 0, QTDPENDENTE: 4 },
+      { SEQUENCIA: 3, CODPROD: 90, QTDRECEBIDA: 4, QTDPENDENTE: 4 }
+    ],
+    '2026-03-10',
+    null
+  );
+  assert.deepEqual(linhas.map(function (linha) { return linha.TIPO + ':' + linha.SEQITEMOC + ':' + linha.CODPROD; }), ['B:1:50', 'B:2:80']);
+});
+
+test('ocorrenciasDaQuantidade records receipt denial with the reason and keeps lateness and partials', function () {
+  var motivo = 'x'.repeat(401);
+  var linhas = regras.ocorrenciasDaQuantidade(
+    { DTPREVENT: '2026-03-01' },
+    [{ SEQUENCIA: 4, CODPROD: 7, QTDRECEBIDA: 1, QTDPENDENTE: 3 }],
+    '2026-03-02',
+    { motivo: motivo }
+  );
+  assert.deepEqual(linhas.map(function (linha) { return linha.TIPO; }), ['A', 'B', 'N']);
+  assert.equal(linhas[2].SEQITEMOC, 0);
+  assert.equal(linhas[2].CODPROD, null);
+  assert.equal(linhas[2].TEXTO.length, 400);
+});
+
+test('ocorrenciasDaQuantidade records nothing for an on-time complete receipt', function () {
+  assert.deepEqual(regras.ocorrenciasDaQuantidade(
+    { DTPREVENT: '2026-03-10' },
+    [{ SEQUENCIA: 1, CODPROD: 50, QTDRECEBIDA: 10, QTDPENDENTE: 10 }],
+    '2026-03-10',
+    null
+  ), []);
+});
+
+test('ocorrenciasDaQualidade records divergence, improper and damaged packaging for one received item', function () {
+  var linhas = regras.ocorrenciasDaQualidade([
+    { SEQUENCIA: 8, CODPROD: 15, QTDRECEBIDA: 2, DIVERGENCIA: 'E', IMPROPRIO: 'S', EMBALAGEM: 'A' }
+  ], 'AT', '', '2026-03-12T08:00:00');
+  assert.deepEqual(linhas.map(function (linha) { return linha.TIPO; }), ['D', 'I', 'E']);
+  assert.equal(linhas[0].DIVERGENCIA, 'E');
+  assert.equal(linhas[0].SEQITEMOC, 8);
+  assert.equal(linhas[0].CODPROD, 15);
+});
+
+test('ocorrenciasDaQualidade records divergence Q and A and skips N and an unreceived item', function () {
+  var linhas = regras.ocorrenciasDaQualidade([
+    { SEQUENCIA: 1, CODPROD: 1, QTDRECEBIDA: 1, DIVERGENCIA: 'Q', IMPROPRIO: 'N', EMBALAGEM: 'I' },
+    { SEQUENCIA: 2, CODPROD: 2, QTDRECEBIDA: 1, DIVERGENCIA: 'A', IMPROPRIO: 'N', EMBALAGEM: 'NA' },
+    { SEQUENCIA: 3, CODPROD: 3, QTDRECEBIDA: 1, DIVERGENCIA: 'N', IMPROPRIO: 'N', EMBALAGEM: 'I' },
+    { SEQUENCIA: 4, CODPROD: 4, QTDRECEBIDA: 0, DIVERGENCIA: 'E', IMPROPRIO: 'S', EMBALAGEM: 'A' }
+  ], 'C', '', '2026-03-12');
+  assert.deepEqual(linhas.map(function (linha) { return linha.TIPO + ':' + linha.DIVERGENCIA; }), ['D:Q', 'D:A']);
+});
+
+test('ocorrenciasDaQualidade records one PCFI denial with the reason', function () {
+  var linhas = regras.ocorrenciasDaQualidade([
+    { SEQUENCIA: 1, CODPROD: 9, QTDRECEBIDA: 2, DIVERGENCIA: 'N', IMPROPRIO: 'N', EMBALAGEM: 'I' }
+  ], 'N', 'nota recusada', '2026-03-12');
+  assert.equal(linhas.length, 1);
+  assert.equal(linhas[0].TIPO, 'N');
+  assert.equal(linhas[0].SEQITEMOC, 0);
+  assert.equal(linhas[0].TEXTO, 'nota recusada');
+});
+
+test('parciaisDepoisDaCorrecao removes only the partial that reached the pending quantity', function () {
+  var plano = regras.parciaisDepoisDaCorrecao([
+    { NUOCORRENCIA: 10, TIPO: 'B', SEQITEMOC: 1 },
+    { NUOCORRENCIA: 11, TIPO: 'B', SEQITEMOC: 2 },
+    { NUOCORRENCIA: 12, TIPO: 'A', SEQITEMOC: 0 },
+    { NUOCORRENCIA: 13, TIPO: 'D', SEQITEMOC: 1 }
+  ], [
+    { SEQUENCIA: 1, CODPROD: 50, QTDRECEBIDA: 200, QTDPENDENTE: 200 },
+    { SEQUENCIA: 2, CODPROD: 80, QTDRECEBIDA: 1, QTDPENDENTE: 4 }
+  ]);
+  assert.deepEqual(plano.remover, [10]);
+  assert.deepEqual(plano.criar, []);
+});
+
+test('parciaisDepoisDaCorrecao creates a partial for a short item that has no row', function () {
+  var plano = regras.parciaisDepoisDaCorrecao([
+    { NUOCORRENCIA: 12, TIPO: 'A', SEQITEMOC: 0 }
+  ], [
+    { SEQUENCIA: 5, CODPROD: 70, QTDRECEBIDA: 0, QTDPENDENTE: 3 }
+  ]);
+  assert.deepEqual(plano.remover, []);
+  assert.equal(plano.criar.length, 1);
+  assert.equal(plano.criar[0].TIPO, 'B');
+  assert.equal(plano.criar[0].SEQITEMOC, 5);
+  assert.equal(plano.criar[0].CODPROD, 70);
 });
 
 test('itensAcimaDaOrdem returns an empty list when no line exceeds the order', function () {

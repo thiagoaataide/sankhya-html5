@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prioridade na ordem de compra</title>
+  <link rel="stylesheet" href="/link/css/style.css">
+  <style>
+    .proposta { max-width: 1280px; margin: 0 auto; padding: 8px 16px 40px; }
+    .proposta > header { padding: 8px 4px 18px; }
+    .proposta > header p { max-width: 62ch; margin: 6px 0 0; color: var(--muted); }
+    .bloco { margin: 0 0 28px; }
+    .bloco > h2 { margin: 0 0 4px; font-size: 15px; }
+    .bloco > p { margin: 0 0 10px; color: var(--muted); }
+    .grade .table-wrap table { width: max-content; min-width: 100%; }
+    .grade .table-wrap th,
+    .grade .table-wrap td { overflow: visible; white-space: nowrap; }
+    .grade:not(.com-selecao) .table-wrap th:last-child,
+    .grade:not(.com-selecao) .table-wrap td:last-child,
+    .com-selecao .col-prior {
+      position: sticky; right: 0; z-index: 1; background: var(--panel);
+      box-shadow: -6px 0 10px rgba(24, 39, 58, 0.08);
+    }
+    .com-selecao .col-conf {
+      position: sticky; right: 108px; z-index: 1; background: var(--panel);
+    }
+    .grade:not(.com-selecao) .table-wrap th:last-child,
+    .com-selecao thead .col-conf,
+    .com-selecao thead .col-prior { z-index: 2; background: var(--panel-muted); }
+    .grade:not(.com-selecao) tr.linha-atraso td:last-child,
+    .com-selecao tr.linha-atraso .col-conf,
+    .com-selecao tr.linha-atraso .col-prior { background: #fce9db; background: oklch(94.5% 0.028 58); }
+    .com-selecao .table-wrap .col-prior { width: 108px; min-width: 108px; text-align: center; }
+    .cabecalho-grade { display: flex; align-items: center; gap: 24px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .cabecalho-grade h2 { margin: 0; }
+    .busca-pedido { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    .busca-pedido label { color: var(--ink); font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .busca-pedido .search { min-width: 280px; }
+    #btnSolicitar { text-transform: none; letter-spacing: 0; white-space: nowrap; }
+    #btnSolicitar:disabled { opacity: 1; cursor: default; }
+    #btnSolicitar:not(:disabled) { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+    .col-conf { min-width: 124px; }
+    .selecao { width: 18px; height: 18px; accent-color: var(--brand); }
+    .pedida { color: var(--warn); font-size: 12px; font-weight: 800; }
+    tr.linha-atraso .pedida { color: #60361f; }
+    .marca-prioridade {
+      display: block; margin-bottom: 2px; color: var(--warn);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    tr.linha-atraso .marca-prioridade { color: #60361f; }
+    .notas { margin: 0; padding: 0; list-style: none; }
+    .notas li { margin: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+    .notas strong { display: block; }
+    .pcfi-meta { margin: 3px 0 0; color: var(--muted); }
+    .pcfi-meta b { color: var(--warn); font-weight: 800; }
+  </style>
+</head>
+<body>
+<div class="app-shell proposta">
+  <header>
+    <p class="eyebrow">Proposta · PCFI</p>
+    <h1>Prioridade na ordem, não na PCFI</h1>
+    <p>Quem pode pedir seleciona a PCFI e usa o botão ao lado da busca. Quem recebe a ordem vê a marca no topo, sem o botão e sem a coluna.</p>
+  </header>
+
+  <section class="bloco" aria-labelledby="tituloPede">
+    <h2 id="tituloPede">Quem pode pedir</h2>
+    <div class="panel grade com-selecao">
+      <div class="cabecalho-grade">
+        <h2>Ordens de compra</h2>
+        <div class="busca-pedido">
+          <label for="buscaPede">Buscar pedidos:</label>
+          <input id="buscaPede" class="search" type="search" placeholder="Buscar OC, fornecedor ou centro…">
+          <button id="btnSolicitar" class="btn btn-secondary" type="button" disabled>Solicitar prioridade</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Empresa</th><th>Fornecedor</th><th>CR</th><th>Qtd. pendente</th><th>PCFI</th><th>Status</th><th>Entrada</th><th class="col-conf">Conferência</th>
+              <th class="col-prior">Prioridade</th>
+            </tr>
+          </thead>
+          <tbody id="gradePede"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="tituloRecebe">
+    <h2 id="tituloRecebe">Quem recebe</h2>
+    <div class="panel grade">
+      <div class="cabecalho-grade">
+        <h2>Ordens de compra</h2>
+        <div class="busca-pedido">
+          <label for="buscaRecebe">Buscar pedidos:</label>
+          <input id="buscaRecebe" class="search" type="search" placeholder="Buscar OC, fornecedor ou centro…">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>OC</th><th>OP</th><th>Data</th><th>Data prevista</th><th>Empresa</th><th>Fornecedor</th><th>CR</th><th>Qtd. pendente</th><th>PCFI</th><th>Status</th><th>Entrada</th><th>Conferência</th>
+            </tr>
+          </thead>
+          <tbody id="gradeRecebe"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="tituloPcfi">
+    <h2 id="tituloPcfi">Dentro da OC 51849</h2>
+    <p>O botão Solicitar prioridade sai daqui. A marca fica só como texto, para não perder o motivo de a ordem estar no topo.</p>
+    <div class="panel">
+      <div class="pcfi-list">
+        <div class="pcfi-row">
+          <div>
+            <strong>PCFI #53</strong>
+            <p class="pcfi-meta">NF: 21521 · Aguardando Inspeção · <b>Prioridade</b></p>
+          </div>
+          <button class="btn btn-secondary" type="button">Inspecionar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="tituloNotas">
+    <h2 id="tituloNotas">O que esta proposta segura</h2>
+    <ul class="notas">
+      <li><strong>Botão ao lado da busca.</strong> Buscar pedidos fica junto do campo. Solicitar prioridade entra nesse grupo, só para quem pode pedir.</li>
+      <li><strong>Coluna só para marcar.</strong> A coluna Prioridade continua fixa à direita e guarda a seleção da PCFI.</li>
+      <li><strong>Atraso e prioridade juntos.</strong> O fundo cobre a linha inteira. A prioridade não pinta de novo; só marca a OC e sobe a ordem.</li>
+      <li><strong>Sem PCFI, sem seleção.</strong> A ordem 22018 ainda não tem PCFI, então a célula fica vazia. A marca continua gravada nas PCFIs abertas da OC.</li>
+    </ul>
+  </section>
+</div>
+
+<div id="modalConfirmacao" class="modal-confirmacao hidden" role="dialog" aria-modal="true" aria-labelledby="modalConfirmacaoTitulo" aria-describedby="modalConfirmacaoMensagem" hidden>
+  <div class="modal-confirmacao-card" role="document">
+    <h2 id="modalConfirmacaoTitulo">Priorizar a OC 31851</h2>
+    <p id="modalConfirmacaoMensagem">A ordem sobe no grid de quem recebe. As PCFIs abertas desta OC ficam marcadas.</p>
+    <div class="modal-confirmacao-actions">
+      <button id="btnConfirmacaoCancelar" class="btn btn-ghost" type="button">Cancelar</button>
+      <button id="btnConfirmacaoConfirmar" class="btn btn-primary" type="button">Priorizar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ordens = [
+    { oc: "51849", nu: "391195", op: "80579", data: "16/11/2026", prevista: "—", empresa: "1 - LINK INDUSTRIA E COMERCIO DE MAQUINAS P/ MINERACAO LTDA", fornecedor: "1383 - HR PINTURA ELETROSTATICA", cr: "30400000 - PRODUÇÃO", qtd: "2", pcfi: "53", status: "Aguardando Inspeção", pill: "pill pill-Q", entrada: "Não liberada", entradaClasse: "entrada-nao", acao: "Inspecionar", primaria: false, prioridade: true, atraso: 0 },
+    { oc: "30441", nu: "388102", op: "80411", data: "02/11/2026", prevista: "10/11/2026", empresa: "1 - LINK INDUSTRIA E COMERCIO DE MAQUINAS P/ MINERACAO LTDA", fornecedor: "2145 - TSK INDUSTRIAL", cr: "30400000 - PRODUÇÃO", qtd: "6", pcfi: "41", status: "Aguardando Inspeção", pill: "pill pill-Q", entrada: "Não liberada", entradaClasse: "entrada-nao", acao: "Inspecionar", primaria: false, prioridade: true, atraso: 14 },
+    { oc: "31851", nu: "391880", op: "80602", data: "20/11/2026", prevista: "28/11/2026", empresa: "1 - LINK INDUSTRIA E COMERCIO DE MAQUINAS P/ MINERACAO LTDA", fornecedor: "1383 - HR PINTURA ELETROSTATICA", cr: "30400000 - PRODUÇÃO", qtd: "4", pcfi: "74", status: "Aguardando Inspeção", pill: "pill pill-Q", entrada: "Não liberada", entradaClasse: "entrada-nao", acao: "Inspecionar", primaria: false, prioridade: false, atraso: 0 },
+    { oc: "31902", nu: "392010", op: "80640", data: "21/11/2026", prevista: "30/11/2026", empresa: "1 - LINK INDUSTRIA E COMERCIO DE MAQUINAS P/ MINERACAO LTDA", fornecedor: "902 - ACOFER", cr: "30400000 - PRODUÇÃO", qtd: "1", pcfi: "81", status: "Aguardando Inspeção", pill: "pill pill-Q", entrada: "Não liberada", entradaClasse: "entrada-nao", acao: "Inspecionar", primaria: false, prioridade: false, atraso: 0 },
+    { oc: "22018", nu: "390441", op: "80320", data: "18/11/2026", prevista: "02/12/2026", empresa: "1 - LINK INDUSTRIA E COMERCIO DE MAQUINAS P/ MINERACAO LTDA", fornecedor: "902 - ACOFER", cr: "30400000 - PRODUÇÃO", qtd: "3", pcfi: "", status: "", pill: "", entrada: "Não iniciada", entradaClasse: "entrada-nao", acao: "Conferir", primaria: true, prioridade: false, atraso: 0 }
+  ];
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function ordenar(lista) {
+    return lista.slice().sort(function (a, b) {
+      return (b.prioridade - a.prioridade) || (b.atraso - a.atraso);
+    });
+  }
+
+  function linha(r, podePedir) {
+    var atraso = r.atraso > 0;
+    var marca = r.prioridade ? "<span class=\"marca-prioridade\">Prioridade</span>" : "";
+    var atrasoTxt = atraso ? "<small class=\"atraso-label\">Em atraso · " + r.atraso + " dias</small>" : "";
+    var status = r.status ? "<span class=\"" + r.pill + "\">" + esc(r.status) + "</span>" : "—";
+    var selecao = "—";
+    if (podePedir && r.pcfi && !r.prioridade) selecao = "<input class=\"selecao\" type=\"checkbox\" data-oc=\"" + esc(r.oc) + "\" aria-label=\"Selecionar PCFI " + esc(r.pcfi) + " da OC " + esc(r.oc) + "\">";
+    else if (podePedir && r.prioridade) selecao = "<span class=\"pedida\">Pedida</span>";
+    var coluna = podePedir ? "<td class=\"col-prior\">" + selecao + "</td>" : "";
+    return "<tr class=\"" + (atraso ? "linha-atraso" : "") + "\">" +
+      "<td>" + marca + "<strong>" + esc(r.oc) + "</strong><br><small>#" + esc(r.nu) + "</small></td>" +
+      "<td>" + esc(r.op) + "</td><td>" + esc(r.data) + "</td>" +
+      "<td>" + esc(r.prevista) + atrasoTxt + "</td>" +
+      "<td>" + esc(r.empresa) + "</td><td>" + esc(r.fornecedor) + "</td><td>" + esc(r.cr) + "</td>" +
+      "<td class=\"num\">" + esc(r.qtd) + "</td><td>" + (r.pcfi ? esc(r.pcfi) : "—") + "</td>" +
+      "<td>" + status + atrasoTxt + "</td>" +
+      "<td class=\"" + r.entradaClasse + "\">" + esc(r.entrada) + "</td>" +
+      "<td class=\"" + (podePedir ? "col-conf" : "") + "\"><button class=\"btn " + (r.primaria ? "btn-primary" : "btn-secondary") + " abrir-pedido\" type=\"button\">" + esc(r.acao) + "</button></td>" +
+      coluna + "</tr>";
+  }
+
+  function pintar() {
+    var lista = ordenar(ordens);
+    document.getElementById("gradePede").innerHTML = lista.map(function (r) { return linha(r, true); }).join("");
+    document.getElementById("gradeRecebe").innerHTML = lista.map(function (r) { return linha(r, false); }).join("");
+    var botao = document.getElementById("btnSolicitar");
+    botao.disabled = true;
+    Array.prototype.forEach.call(document.querySelectorAll("#gradePede .selecao"), function (caixa) {
+      caixa.addEventListener("change", function () {
+        botao.disabled = document.querySelectorAll("#gradePede .selecao:checked").length === 0;
+      });
+    });
+  }
+
+  var alvos = [];
+  var modal = document.getElementById("modalConfirmacao");
+  function selecionadas() {
+    return Array.prototype.map.call(document.querySelectorAll("#gradePede .selecao:checked"), function (caixa) {
+      return ordens.filter(function (r) { return r.oc === caixa.getAttribute("data-oc"); })[0];
+    }).filter(Boolean);
+  }
+  function abrir() {
+    alvos = selecionadas();
+    if (!alvos.length) return;
+    var uma = alvos.length === 1;
+    document.getElementById("modalConfirmacaoTitulo").textContent = uma ? "Priorizar a PCFI " + alvos[0].pcfi : "Priorizar " + alvos.length + " PCFIs";
+    document.getElementById("modalConfirmacaoMensagem").textContent = uma
+      ? "A OC " + alvos[0].oc + " sobe no grid de quem recebe."
+      : "As ordens selecionadas sobem no grid de quem recebe.";
+    modal.hidden = false;
+    modal.classList.remove("hidden");
+    document.getElementById("btnConfirmacaoConfirmar").focus();
+  }
+  function fechar() {
+    modal.hidden = true;
+    modal.classList.add("hidden");
+    alvos = [];
+  }
+  document.getElementById("btnSolicitar").addEventListener("click", abrir);
+  document.getElementById("btnConfirmacaoCancelar").addEventListener("click", fechar);
+  modal.addEventListener("click", function (e) { if (e.target === modal) fechar(); });
+  document.getElementById("btnConfirmacaoConfirmar").addEventListener("click", function () {
+    var marcas = {};
+    alvos.forEach(function (r) { marcas[r.oc] = true; });
+    ordens.forEach(function (r) { if (marcas[r.oc]) r.prioridade = true; });
+    fechar();
+    pintar();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !modal.hidden) fechar();
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

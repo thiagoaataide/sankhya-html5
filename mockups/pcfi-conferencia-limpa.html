@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Conferência sem caixas</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --ink: #17202b;
+      --muted: #5f6f82;
+      --line: #d5dde6;
+      --brand: #0f5f77;
+      --brand-2: #0b485b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
+    main { max-width: 1080px; margin: 0 auto; padding: 22px 20px 48px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+    .eyebrow { margin: 0; color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; }
+    h1 { margin: 2px 0 4px; font-size: 28px; line-height: 1.15; }
+    header p { margin: 0; color: var(--muted); }
+    .topo { display: flex; align-items: center; gap: 12px; }
+    .ghost, .sec, .pri { min-height: 40px; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+    .ghost { border: 1px solid var(--line); background: transparent; }
+    .sec { border: 1px solid var(--line); background: #e8eef6; }
+    .pri { border: 0; background: var(--brand); color: #fff; }
+    .marca { height: 40px; }
+    .ficha { margin: 0 0 28px; color: var(--muted); }
+    .ficha strong { color: var(--ink); font-weight: 700; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .campos { display: grid; grid-template-columns: 240px 1fr; gap: 16px 20px; margin-bottom: 32px; }
+    label { display: flex; flex-direction: column; gap: 6px; color: var(--ink); font-size: 12px; font-weight: 700; }
+    label .opc { color: var(--muted); font-weight: 600; }
+    input, textarea {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #c5d0dc;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .obriga input, .obriga textarea {
+      border-color: var(--brand);
+      background: #f3f8fa;
+    }
+    input:focus, textarea:focus {
+      outline: 3px solid #d26a00;
+      outline-offset: 2px;
+    }
+    .qtd input {
+      width: 160px;
+      min-height: 56px;
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    article { padding-top: 8px; }
+    .kicker { margin: 0; color: var(--brand); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
+    h3 { margin: 2px 0 4px; font-size: 18px; }
+    .saldo { margin: 0 0 16px; color: var(--muted); }
+    .qtd { align-items: flex-start; }
+    .foto { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+    .foto span { color: var(--muted); }
+    .foto button { border: 0; background: transparent; padding: 0; color: var(--brand-2); font-weight: 700; }
+    .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 36px; }
+    .perigo { border: 0; background: #ad2f2f; color: #fff; min-height: 40px; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">PCFI</p>
+        <h1>Conferência da nova PCFI</h1>
+        <p>A nota fiscal é obrigatória. A quantidade fica no item.</p>
+      </div>
+      <div class="topo">
+        <button class="ghost" type="button">Voltar</button>
+      </div>
+    </header>
+
+    <p class="ficha"><strong>301195</strong> · OP 80579 · 1383 — HR Pintura Eletrostática · CR 3040000 Produção</p>
+
+    <h2>Recebimento</h2>
+    <div class="campos">
+      <label class="obriga">Número da nota fiscal *<input type="text" inputmode="numeric" required></label>
+      <label>Observação geral <span class="opc">opcional</span><textarea rows="2"></textarea></label>
+    </div>
+
+    <article>
+      <p class="kicker">ITEM 1</p>
+      <h3>11452 — IND PINTURA AZUL SUPORTE ROLETE RETORNO 13119517</h3>
+      <p class="saldo">Pedido 2 UN · Pendente 2 UN</p>
+      <label class="qtd obriga">Quantidade recebida *<input type="number" value="2" min="0" step="1" required></label>
+      <div class="foto">
+        <span>Foto do item</span>
+        <button type="button">Abrir câmera</button>
+        <button type="button">Anexar imagem</button>
+      </div>
+    </article>
+
+    <div class="acoes">
+      <button class="perigo" type="button">Negar PCFI</button>
+      <button class="ghost" type="button">Cancelar</button>
+      <button class="pri" type="button">Salvar conferência</button>
+    </div>
+  </main>
+</body>
+</html>

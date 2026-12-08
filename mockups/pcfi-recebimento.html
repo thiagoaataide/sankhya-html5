@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Recebimento</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --ink: #17202b;
+      --muted: #5f6f82;
+      --line: #d5dde6;
+      --brand: #0f5f77;
+      --brand-2: #0b485b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Segoe UI", Arial, sans-serif; }
+    main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 40px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .eyebrow { margin: 0; color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; }
+    h1 { margin: 2px 0 0; font-size: 28px; line-height: 1.1; }
+    .ghost, .pri, .perigo { min-height: 40px; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+    .ghost { border: 1px solid var(--line); background: transparent; }
+    .pri { border: 0; background: var(--brand); color: #fff; }
+    .perigo { border: 0; background: #ad2f2f; color: #fff; }
+    .ficha { margin: 0 0 22px; color: var(--muted); }
+    .ficha strong { color: var(--ink); }
+    .nota { display: flex; flex-direction: column; gap: 14px; max-width: 520px; margin-bottom: 26px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; }
+    label .rotulo { display: flex; gap: 6px; align-items: baseline; }
+    .opc { color: var(--muted); font-weight: 600; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid #c5d0dc;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    textarea { min-height: 64px; resize: vertical; }
+    .obriga input { border-color: var(--brand); background: #f3f8fa; }
+    .nf { max-width: 240px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 0 10px 8px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-align: left; }
+    td { padding: 8px 10px; border-top: 1px solid #e6edf3; vertical-align: middle; }
+    .nome { font-weight: 700; }
+    .nome small { display: block; color: var(--muted); font-weight: 400; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .qtd {
+      width: 88px;
+      min-height: 40px;
+      border-color: var(--brand);
+      background: #f3f8fa;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: right;
+    }
+    .foto { white-space: nowrap; }
+    .foto button { border: 0; background: transparent; padding: 0 8px 0 0; color: var(--brand-2); font-weight: 700; }
+    .registrada {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 8px;
+      background: #e7f6ee;
+      color: #1f6b45;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .registrada i {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background:
+        linear-gradient(135deg, #8fb4c4 0 40%, #d7e4ea 40% 58%, #6e8f78 58% 100%);
+    }
+    .registrada button { color: var(--brand-2); font-size: 12px; }
+    .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">PCFI</p>
+        <h1>Recebimento</h1>
+      </div>
+      <button class="ghost" type="button">Voltar</button>
+    </header>
+    <p class="ficha"><strong>301195</strong> · OP 80579 · 1383 — HR Pintura Eletrostática · CR 3040000 Produção</p>
+    <div class="nota">
+      <label class="obriga nf">Nota Fiscal *<input type="text" inputmode="numeric" required></label>
+      <label>Observação<textarea rows="2"></textarea></label>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="num">Pedido</th>
+          <th class="num">Pendente</th>
+          <th class="num">Qtd. recebida *</th>
+          <th>Foto</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="nome">11452 — Ind pintura azul suporte rolete retorno 13119517</td>
+          <td class="num">2 UN</td>
+          <td class="num">2 UN</td>
+          <td class="num"><input class="qtd" type="number" value="2" min="0" step="1" required aria-label="Quantidade recebida do item 11452"></td>
+          <td class="foto"><span class="registrada"><i aria-hidden="true"></i>Registrada<button type="button">Trocar</button><button type="button">Remover</button></span></td>
+        </tr>
+        <tr>
+          <td class="nome">22018 — Resina epóxi componente A</td>
+          <td class="num">10 KG</td>
+          <td class="num">10 KG</td>
+          <td class="num"><input class="qtd" type="number" value="" min="0" step="1" required aria-label="Quantidade recebida do item 22018"></td>
+          <td class="foto"><button type="button">Câmera</button><button type="button">Anexar</button></td>
+        </tr>
+        <tr>
+          <td class="nome">88041 — Caixa papelão 400×300</td>
+          <td class="num">400 UN</td>
+          <td class="num">400 UN</td>
+          <td class="num"><input class="qtd" type="number" value="" min="0" step="1" required aria-label="Quantidade recebida do item 88041"></td>
+          <td class="foto"><span class="registrada"><i aria-hidden="true"></i>caixa.jpg<button type="button">Trocar</button><button type="button">Remover</button></span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="acoes">
+      <button class="perigo" type="button">Negar PCFI</button>
+      <button class="ghost" type="button">Cancelar</button>
+      <button class="pri" type="button">Salvar conferência</button>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<metadata>
+  <exportInfo>
+    <exportTime>02/12/2026 16:50:00</exportTime>
+    <systemVersion>4.35b667</systemVersion>
+    <systemCharSet>ISO-8859-1</systemCharSet>
+    <dbMetadata>
+      <dbUser>sankhya</dbUser>
+      <urlConnection><![CDATA[jdbc:jtds:sqlserver://192.168.159.6:1433;DatabaseName=SANKHYA_TESTE;useLOBs=false;appName=SANKHYAW]]></urlConnection>
+      <jdbcDriver><![CDATA[jTDS Type 4 JDBC Driver for MS SQL Server and Sybase 1.3.1]]></jdbcDriver>
+      <DBMS><![CDATA[Microsoft SQL Server - 15.00.2000]]></DBMS>
+    </dbMetadata>
+  </exportInfo>
+  <instances>
+    <instance name="AD_PCFIOCO" isUpdate="false">
+      <instanceDescription><![CDATA[Ocorrências da PCFI]]></instanceDescription>
+      <tableInfo name="AD_PCFIOCO" sequenceType="A" sequenceField="NUOCORRENCIA">
+        <category><![CDATA[PCFI]]></category>
+        <tableDescription><![CDATA[Ocorrências da PCFI]]></tableDescription>
+        <primaryKey>
+          <NUOCORRENCIA />
+        </primaryKey>
+      </tableInfo>
+      <fields>
+        <field name="NUOCORRENCIA" systemField="N" dataType="I" presentationType="P" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="N" size="10">
+          <description><![CDATA[Núm. ocorrência]]></description>
+          <properties>
+            <prop name="nullable"><![CDATA[N]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[S]]></prop>
+            <prop name="requerido"><![CDATA[S]]></prop>
+          </properties>
+        </field>
+        <field name="NUPCFI" systemField="N" dataType="I" presentationType="P" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="N" size="10">
+          <description><![CDATA[Núm. PCFI]]></description>
+          <properties>
+            <prop name="nullable"><![CDATA[N]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[S]]></prop>
+          </properties>
+        </field>
+        <field name="TIPO" systemField="N" dataType="S" presentationType="O" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="N" size="1">
+          <description><![CDATA[Tipo]]></description>
+          <options>
+            <option value="A"><![CDATA[Atraso na entrega]]></option>
+            <option value="B"><![CDATA[Entrega parcial do item]]></option>
+            <option value="D"><![CDATA[Divergência]]></option>
+            <option value="I"><![CDATA[Item impróprio]]></option>
+            <option value="E"><![CDATA[Embalagem avariada]]></option>
+            <option value="N"><![CDATA[PCFI negada]]></option>
+          </options>
+          <properties>
+            <prop name="nullable"><![CDATA[N]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[S]]></prop>
+          </properties>
+        </field>
+        <field name="DHOCOR" systemField="N" dataType="H" presentationType="P" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="N">
+          <description><![CDATA[Data do recebimento]]></description>
+          <properties>
+            <prop name="nullable"><![CDATA[N]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[S]]></prop>
+          </properties>
+        </field>
+        <field name="SEQITEMOC" systemField="N" dataType="I" presentationType="P" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="N" size="10">
+          <description><![CDATA[Sequência do item]]></description>
+          <properties>
+            <prop name="nullable"><![CDATA[N]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[S]]></prop>
+          </properties>
+        </field>
+        <field name="CODPROD" systemField="N" dataType="I" presentationType="P" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="S" size="10">
+          <description><![CDATA[Produto]]></description>
+          <properties>
+            <prop name="nullable"><![CDATA[S]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[N]]></prop>
+          </properties>
+        </field>
+        <field name="DIVERGENCIA" systemField="N" dataType="S" presentationType="O" calculated="N" allowSearch="S" allowDefault="N" visibleOnSearch="S" allowNull="S" size="1">
+          <description><![CDATA[Divergência]]></description>
+          <options>
+            <option value="E"><![CDATA[Especificação]]></option>
+            <option value="Q"><![CDATA[Quantidade]]></option>
+            <option value="A"><![CDATA[Ambas]]></option>
+          </options>
+          <properties>
+            <prop name="nullable"><![CDATA[S]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[N]]></prop>
+          </properties>
+        </field>
+        <field name="TEXTO" systemField="N" dataType="S" presentationType="P" calculated="N" allowSearch="N" allowDefault="N" visibleOnSearch="S" allowNull="S" size="400">
+          <description><![CDATA[Motivo]]></description>
+          <properties>
+            <prop name="nullable"><![CDATA[S]]></prop>
+            <prop name="visivel"><![CDATA[S]]></prop>
+            <prop name="readOnly"><![CDATA[N]]></prop>
+            <prop name="requerido"><![CDATA[N]]></prop>
+          </properties>
+        </field>
+      </fields>
+      <relationShip>
+        <relation entityName="AD_PCFI" type="I" insert="N" update="N" remove="N">
+          <targetInfo systemInstance="N" tableName="AD_PCFI" />
+          <fields>
+            <field localName="NUPCFI" targetName="NUPCFI" />
+          </fields>
+        </relation>
+      </relationShip>
+    </instance>
+  </instances>
+</metadata>

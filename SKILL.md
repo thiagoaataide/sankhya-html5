@@ -4,1025 +4,226 @@ description: Criar dashboard HTML5 para o ERP Sankhya
 
 # Skill: Sankhya Dashboard HTML5
 
-Esta skill cria dashboards HTML5 completos e funcionais para integração com o ERP Sankhya.
+Esta skill cria dashboards HTML5 para o ERP Sankhya a partir do pacote canônico já em uso.
+
+Referência pronta, somente leitura: `Geomat/GEOMAT_Oportunidades_Zoho`.
+
+Não recriar grade, overlay, exportação, rodapé ou remoção da moldura nativa. Copiar os arquivos compartilhados desse pacote e escrever só a tela e a regra da funcionalidade.
 
 ---
 
-## 📋 Pré-requisitos
+## Pré-requisitos
 
-Antes de iniciar, confirme com o usuário:
+Confirmar com o usuário antes de criar a pasta:
 
-1. **Nome do dashboard** (será usado para criar a pasta e arquivos)
-2. **Consulta SQL** ou se o usuário já possui o arquivo `dados.jsp` pronto
-3. **Tipo de visualização** (tabela, cards, gráficos, etc.)
-4. **Perguntar obrigatoriamente:**
-   - [ ] Deseja remover o **botão de configuração de gráfico** do Sankhya?
-   - [ ] Deseja remover a **barra de filtros nativa (VCompactBar)** do Sankhya?
+1. Nome do dashboard. Vira o nome da pasta e entra em toda URL de asset.
+2. O que a tela faz: fila, consulta, conferência, gravação.
+3. Se grava registro no Sankhya. Se gravar, incluir `js/sankhya-save-record.js`.
+4. Se a grade padrão entra. Se entrar, a tabela usa `data-grid-standard`.
+
+A tela de referência não usa `dados.jsp` nem `snk:query`. Ela lê e grava por `CRUDServiceProvider` em `/mge/service.sbr`. Usar `snk:query` só quando o dashboard for leitura renderizada no servidor e o usuário pedir esse modelo.
 
 ---
 
-## 📁 Estrutura de Arquivos
+## Estrutura
 
-Criar a seguinte estrutura dentro de `c:\Users\ferna\OneDrive - Get! Grupo\Área de Trabalho\Html5\Link\`:
+Criar a pasta do dashboard direto no cliente, sem a pasta intermediária `160_html5Component`:
 
 ```
 [NomeDashboard]/
-├── [NomeDashboard].jsp      # Página principal
-├── dados.jsp                 # Consultas SQL
+├── painel.jsp
+├── assets/
+│   └── logo-get.png
+├── fonts/
+│   ├── ibm-plex-sans-latin.woff2
+│   └── OFL-IBM-Plex.txt
 ├── css/
-│   └── style.css            # Estilos do dashboard
-├── javascript/
-│   └── script.js            # Lógica JavaScript
-└── Logo_Get.png             # Logo (copiar de outro dashboard)
+│   ├── loading-overlay.css
+│   ├── grid-padrao.css
+│   ├── powered-by-get.css
+│   └── [funcionalidade].css
+└── js/
+    ├── xlsx-export.js
+    ├── grid-padrao.js
+    ├── remove-sankhya-native-filters.js
+    ├── loading-overlay.js
+    ├── sankhya-save-record.js
+    └── [funcionalidade].js
 ```
+
+Arquivos compartilhados, copiar sem alterar de `Geomat/GEOMAT_Oportunidades_Zoho`:
+
+| Arquivo | Papel |
+|---|---|
+| `css/loading-overlay.css` | Overlay de carregamento. Responde a `--loading-accent`, `--loading-spinner-track` e `--loading-backdrop`. |
+| `css/grid-padrao.css` | Grade, toolbar, paginação e `@font-face` da IBM Plex. |
+| `css/powered-by-get.css` | Rodapé Powered by. Responde a `--powered-by-get-border`, `--powered-by-get-text` e `--powered-by-get-background`. |
+| `js/xlsx-export.js` | `SankhyaXlsxExporter`. Sem CDN. |
+| `js/grid-padrao.js` | Grade. Fonte canônica: copiar para o pacote publicável. |
+| `js/remove-sankhya-native-filters.js` | Esconde a barra nativa, o bloco `GI-BUHVBCWC` e o botão de gráfico. |
+| `js/loading-overlay.js` | `SankhyaLoading`. |
+| `js/sankhya-save-record.js` | `SankhyaSaveRecord`, só quando a tela grava. |
+| `fonts/ibm-plex-sans-latin.woff2` | Fonte. O CSS aponta para `../fonts/ibm-plex-sans-latin.woff2`. |
+| `fonts/OFL-IBM-Plex.txt` | Licença da fonte. Viaja com o pacote. |
+| `assets/logo-get.png` | Logo do rodapé. |
+
+Arquivos da funcionalidade, escritos para a tela:
+
+- `painel.jsp` — HTML, diálogos e a ordem dos assets.
+- `css/[funcionalidade].css` — layout, estados e tokens em `:root`.
+- `js/[funcionalidade].js` — regra de negócio. Carrega por último.
+
+Não voltar ao modelo antigo: `[Nome].jsp`, `dados.jsp`, `css/style.css`, `javascript/script.js` e `Logo_Get.png` na raiz.
 
 ---
 
-## 📝 Templates dos Arquivos
+## URLs no JSP
 
-### 1. Arquivo Principal: `[NomeDashboard].jsp`
+`BASE_FOLDER` já termina com `/`. Não inserir outra barra. O nome da pasta do dashboard entra no caminho, porque a raiz do componente HTML5 é o pai dessa pasta:
+
+```jsp
+<link rel="stylesheet" href="${BASE_FOLDER}[NomeDashboard]/css/loading-overlay.css">
+<link rel="stylesheet" href="${BASE_FOLDER}[NomeDashboard]/css/grid-padrao.css">
+<link rel="stylesheet" href="${BASE_FOLDER}[NomeDashboard]/css/[funcionalidade].css?v=AAAAMMDD.N">
+<link rel="stylesheet" href="${BASE_FOLDER}[NomeDashboard]/css/powered-by-get.css">
+```
+
+```jsp
+<script src="${BASE_FOLDER}[NomeDashboard]/js/xlsx-export.js"></script>
+<script src="${BASE_FOLDER}[NomeDashboard]/js/grid-padrao.js?v=AAAAMMDD.N"></script>
+<script src="${BASE_FOLDER}[NomeDashboard]/js/remove-sankhya-native-filters.js"></script>
+<script src="${BASE_FOLDER}[NomeDashboard]/js/loading-overlay.js"></script>
+<script src="${BASE_FOLDER}[NomeDashboard]/js/sankhya-save-record.js"></script>
+<script src="${BASE_FOLDER}[NomeDashboard]/js/[funcionalidade].js?v=AAAAMMDD.N"></script>
+```
+
+Ordem obrigatória. A grade exporta com `SankhyaXlsxExporter` e, na interação, chama `SankhyaLoading` se ele já existir. O JS da funcionalidade vem por último.
+
+O `?v=` fica no CSS da funcionalidade, em `grid-padrao.js` e no JS da funcionalidade. Subir o sufixo quando um desses arquivos mudar.
+
+Cabeçalho do `painel.jsp`:
 
 ```jsp
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<!DOCTYPE html>
-<%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
 <%@ taglib prefix="snk" uri="/WEB-INF/tld/sankhyaUtil.tld" %>
+<!doctype html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>[TÍTULO DO DASHBOARD]</title>
-    <link rel="stylesheet" href="${BASE_FOLDER}/css/style.css">
-    <snk:load />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[TÍTULO]</title>
+  <snk:load />
 </head>
-<snk:load>
-    <jsp:include page="dados.jsp" />
-    <!-- Biblioteca para exportação Excel (opcional) -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-    <script src="${BASE_FOLDER}/javascript/script.js"></script>
-</snk:load>
-
-<body>
-    <main class="dashboard">
-        <header class="dashboard__header">
-            <div class="dashboard__header-content">
-                <div class="powered-by">
-                    <span class="powered-by-text">powered by</span>
-                    <img src="${BASE_FOLDER}/Logo_Get.png" alt="Get Consulting" class="powered-by-logo">
-                </div>
-                <div class="dashboard__header-text">
-                    <h1>[TÍTULO DO DASHBOARD]</h1>
-                    <p class="dashboard__subtitle">[DESCRIÇÃO DO DASHBOARD]</p>
-                </div>
-            </div>
-        </header>
-
-        <section class="dashboard__content">
-            <!-- Empty State -->
-            <div id="empty-state" class="empty-state" hidden>
-                <span class="empty-state__icon">!</span>
-                <p>Nenhum dado encontrado para os filtros selecionados.</p>
-            </div>
-
-            <!-- Tabela Principal -->
-            <div class="table-card">
-                <div class="table-card__header">
-                    <div class="table-card__title">
-                        <h2>[TÍTULO DA SEÇÃO]</h2>
-                        <p class="table-card__subtitle">[SUBTÍTULO]</p>
-                    </div>
-                    <div class="table-card__meta">
-                        <button type="button" id="export-excel" class="pill-button pill-button--accent">Exportar Excel</button>
-                    </div>
-                </div>
-                <div class="table-card__body">
-                    <table id="main-table">
-                        <thead></thead>
-                        <tbody></tbody>
-                        <tfoot></tfoot>
-                    </table>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Container de Dados (hidden) -->
-    <div id="data-container" style="display:none;">
-        <c:if test="${not empty mainDatasetApp.rows}">
-            <c:forEach items="${mainDatasetApp.rows}" var="row" varStatus="status">
-                <span class="data-row"
-                      data-index="${status.index}"
-                      data-campo1="<c:out value='${row.CAMPO1}'/>"
-                      data-campo2="<c:out value='${row.CAMPO2}'/>"
-                      data-valor="<c:out value='${row.VALOR}'/>">
-                </span>
-            </c:forEach>
-        </c:if>
-    </div>
-
-    <!-- Modal de Loading (opcional) -->
-    <div id="loading-overlay" class="loading-overlay" hidden>
-        <div class="loading-card" role="status" aria-live="polite">
-            <span class="loading-spinner" aria-hidden="true"></span>
-            <p class="loading-text" id="loading-text">Processando...</p>
-        </div>
-    </div>
-
-    <!-- Modal de Erro (opcional) -->
-    <div id="error-modal" class="modal modal--error" hidden aria-hidden="true">
-        <div class="modal__backdrop" data-modal-close></div>
-        <div class="modal__card" role="alertdialog" aria-modal="true">
-            <div class="modal__icon" aria-hidden="true">!</div>
-            <div class="modal__content">
-                <h2 class="modal__title">Atenção</h2>
-                <p id="error-modal-desc" class="modal__text"></p>
-            </div>
-            <div class="modal__actions">
-                <button type="button" class="btn btn--primary" data-modal-close>Entendi</button>
-            </div>
-        </div>
-    </div>
-</body>
-
-</html>
 ```
+
+`<snk:load />` fica no `head`, antes do script da funcionalidade. Os `<script>` compartilhados ficam no fim do `body`.
 
 ---
 
-### 2. Arquivo de Dados: `dados.jsp`
+## Peças da página
 
-```jsp
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false" %>
-<%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
-<%@ taglib prefix="snk" uri="/WEB-INF/tld/sankhyaUtil.tld" %>
+### Carregamento
 
-<snk:query var="mainDataset" dataSource="MGEDS">
-    -- [INSERIR CONSULTA SQL AQUI]
-    -- Parâmetros disponíveis:
-    -- :PERIODO.INI e :PERIODO.FIN (datas)
-    -- :CONTA (lista de códigos de conta)
-    -- :CODTIPOPER, :CODNAT, :CODPARC (filtros opcionais)
-    -- ${CODUSU_LOG} (código do usuário logado)
-    
-    SELECT
-        CAMPO1,
-        CAMPO2,
-        VALOR
-    FROM TABELA
-    WHERE CONDICOES
-    AND (CAMPO = :PARAMETRO OR :PARAMETRO IS NULL)
-</snk:query>
+O overlay já pode estar no HTML, visível na primeira pintura:
 
-<!-- Armazenar dataset em escopo de aplicação -->
-<c:set scope="application" var="mainDatasetApp" value="${mainDataset}" />
+```html
+<div class="loading-overlay-standard" data-loading-overlay role="status" aria-live="polite" aria-hidden="false">
+  <div class="loading-overlay-standard__content">
+    <span class="loading-overlay-standard__spinner" aria-hidden="true"></span>
+    <strong class="loading-overlay-standard__title" data-loading-title>Carregando</strong>
+    <span class="loading-overlay-standard__message" data-loading-message>Consultando os dados.</span>
+  </div>
+</div>
 ```
+
+API: `SankhyaLoading.show({ title, message })`, `SankhyaLoading.hide()` e `SankhyaLoading.run(task, { title, message })`. Várias chamadas empilham; o overlay só some quando a última termina.
+
+### Grade
+
+A grade se inicia sozinha em `table.data-grid-standard[id]`, no `DOMContentLoaded` ou na hora se o documento já carregou. As instâncias ficam em `window.SankhyaDataGrids`.
+
+```html
+<table id="mainGrid" class="data-grid-standard" data-grid-name="nome-estavel" data-grid-page-size="50" data-grid-heatmap-control="false">
+  <thead>
+    <tr>
+      <th data-grid-column-key="acao" data-grid-pinned="true" data-grid-pinnable="false" data-grid-resizable="false">Ação</th>
+      <th data-grid-column-key="situacao">Situação</th>
+      <th data-grid-column-key="data" data-grid-format="date">Data</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td colspan="3"><div class="empty-state">Carregando.</div></td></tr>
+  </tbody>
+</table>
+```
+
+Contrato:
+
+- `data-grid-name` identifica a grade no `localStorage` de ordem, largura e colunas.
+- `data-grid-column-key` é obrigatório em cada `th`. A chave viaja para as células.
+- `data-grid-page-size="50"` pagina. Sem o atributo, ou com `0`, a grade não pagina.
+- `data-grid-heatmap-control="false"` tira o controle de mapa de calor.
+- `data-grid-pinned="true"` fixa a coluna à esquerda. `data-grid-pinnable="false"` impede o usuário de desafixar.
+- `data-grid-format` aceita `date` e formatos numéricos usados pela grade.
+- Linha com `.empty-state` não entra como dado.
+
+Para trocar as linhas depois da consulta, achar a instância cujo `table` é a tabela e chamar `replaceRows(linhas)`. Cada linha precisa ter a mesma quantidade de células do cabeçalho. A grade descarta linha fora dessa medida.
+
+### Rodapé
+
+```html
+<footer class="powered-by-get" aria-label="Desenvolvido pela GET! Grupo">
+  <span class="powered-by-get__label">Powered by</span>
+  <img class="powered-by-get__logo" src="${BASE_FOLDER}[NomeDashboard]/assets/logo-get.png" alt="GET! Grupo">
+</footer>
+```
+
+### Visual da funcionalidade
+
+O CSS da funcionalidade define os tokens que os compartilhados leem. No pacote de referência:
+
+- acento da marca em `--data-grid-accent` e `--loading-accent`
+- texto em `--data-grid-ink` e `--ink`
+- texto secundário em `--data-grid-muted` e `--muted`
+- rodapé em `--powered-by-get-border`, `--powered-by-get-text` e `--powered-by-get-background`
+
+A fonte é IBM Plex Sans, já declarada em `grid-padrao.css`. O CSS da funcionalidade pode repetir o `@font-face` apontando para `../fonts/ibm-plex-sans-latin.woff2`.
+
+### Moldura nativa
+
+`remove-sankhya-native-filters.js` entra em todo pacote novo. Ele injeta um `<style id="get-hide-sankhya-tools">` no documento, no `parent` e no `top`, e repete a cada 1,5 s. Esconde `.VCompactBar.VCompactBar-opened`, `.GI-BUHVBCWC` e `button.chartConfigButton`. Falha de outro frame não impede a tela de abrir. A função também fica em `window.GeomatHideSankhyaTools`.
+
+### Gravação
+
+`SankhyaSaveRecord.save(entity, fields, key)` faz `POST` em `/mge/service.sbr?serviceName=CRUDServiceProvider.saveRecord&outputType=json`.
+
+- `entity` preserva maiúsculas e minúsculas. Tem de ser um identificador.
+- `fields` é um objeto. Cada valor vira string. `null` e `undefined` são recusados; ausência de valor precisa ser o contrato confirmado da entidade, não um nulo JavaScript.
+- Omitir `key` inclui. Passar `key` como objeto atualiza. Chave vazia ou sem valor é erro.
+- `SankhyaSaveRecord.dateTime(date)` devolve `dd/MM/yyyy HH:mm:ss`.
+- A resposta com `status` `"0"` rejeita a Promise com `statusMessage`.
+
+Leitura no pacote de referência usa `CRUDServiceProvider.loadRecords` no mesmo `service.sbr`, com `rootEntity`, `fieldset` e critério. O JS da funcionalidade monta esse pedido. Não embutir SQL de gravação no JSP.
+
+### Exportação
+
+A grade já chama `SankhyaXlsxExporter.download(linhas, nomeDoArquivo, nomeDaAba)`. Fora da grade, o mesmo método recebe uma matriz de linhas. `downloadWorkbook(sheets, filename)` gera mais de uma aba. Não carregar SheetJS por CDN.
 
 ---
 
-### 3. JavaScript Base: `javascript/script.js`
-
-```javascript
-/**
- * Classe JX - API de integração com Sankhya
- * Fornece métodos para consultas, salvamento e navegação
- */
-class JX {
-    static async post(e, t, { headers: n } = { headers: {} }) {
-        let o = "", a = !0;
-        n && (a = (o = n["Content-Type"] ? String(n["Content-Type"]) : o).length < 1 || o.includes("json"), n["Content-Type"] && delete n["Content-Type"], n["Content-Type"] = a ? "application/json" : o);
-        try {
-            const o = await window.fetch.bind(window)(e, { headers: n, method: "POST", redirect: "follow", body: a ? JSON.stringify(t) : t });
-            return a ? o.json() : o.text()
-        } catch (e) { console.error(e) }
-    }
-
-    static async get(e, { headers: t } = { headers: {} }) {
-        let n = "", o = !0;
-        t && (o = (n = t["Content-Type"] ? String(t["Content-Type"]) : n).length < 1 || n.includes("json"), t["Content-Type"] && delete t["Content-Type"], t["Content-Type"] = o ? "application/json" : n);
-        try {
-            const n = await window.fetch.bind(window)(e, { headers: t, method: "GET", redirect: "follow", mode: "no-cors" });
-            return o ? n.json() : n.text()
-        } catch (e) { console.error(e) }
-    }
-
-    static async consultar(sql) {
-        const url = `${window.location.origin}/mge/service.sbr?serviceName=DbExplorerSP.executeQuery&outputType=json`;
-        let body = { serviceName: "DbExplorerSP.executeQuery", requestBody: { sql: sql } };
-        const response = await JX.post(url, body);
-        return JX._parseQueryResponse(response);
-    }
-
-    static _parseQueryResponse(response) {
-        let result = [];
-        let data = typeof response === "string" ? JSON.parse(response) : response;
-        data = data.data ? data.data.responseBody : (data.responseBody || data);
-        const fields = data.fieldsMetadata || [];
-        const rows = data.rows || [];
-        rows.forEach(row => {
-            let obj = {};
-            fields.forEach((field, index) => obj[field.name] = row[index]);
-            result.push(obj);
-        });
-        return result;
-    }
-
-    static salvar(campos, entidade, pk) {
-        const url = `${window.location.origin}/mge/service.sbr?serviceName=CRUDServiceProvider.saveRecord&outputType=json`;
-        const body = {
-            serviceName: "CRUDServiceProvider.saveRecord",
-            requestBody: {
-                dataSet: {
-                    rootEntity: entidade,
-                    includePresentationFields: "N",
-                    dataRow: {
-                        localFields: Object.keys(campos).reduce((acc, key) => ({
-                            ...acc,
-                            [key.toUpperCase()]: { $: String(campos[key]) }
-                        }), {})
-                    },
-                    entity: {
-                        fieldset: { list: Object.keys(campos).map(k => k.toUpperCase()).join(",") }
-                    }
-                }
-            }
-        };
-        if (pk) {
-            body.requestBody.dataSet.dataRow.key = Object.keys(pk).reduce((acc, key) => ({
-                ...acc,
-                [key.toUpperCase()]: { $: String(pk[key]) }
-            }), {});
-        }
-        return JX.post(url, body);
-    }
-
-    static abrirPagina({ resourceID, chavesPrimarias }) {
-        const appFn = (typeof window.openApp === 'function'
-            ? window.openApp
-            : (window.parent && typeof window.parent.openApp === 'function' ? window.parent.openApp : null));
-        
-        if (appFn && chavesPrimarias) {
-            try {
-                appFn(resourceID, chavesPrimarias);
-                return;
-            } catch (error) {
-                console.error("Erro ao chamar openApp:", error);
-            }
-        }
-        console.warn("Função openApp não disponível");
-    }
-
-    static getUrl(path) {
-        return `${window.location.origin}${path ? "/" + path.replace(/^[\/]+/, "") : ""}`;
-    }
-}
-
-// ============================================================================
-// DASHBOARD PRINCIPAL
-// ============================================================================
-(function () {
-    "use strict";
-
-    // Formatadores
-    const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-        minimumFractionDigits: 2
-    });
-    const dateFormatter = new Intl.DateTimeFormat("pt-BR");
-
-    // Estado
-    let entries = [];
-    let entriesAll = [];
-
-    // Elementos DOM
-    let tableBody;
-
-    // ========================================================================
-    // INICIALIZAÇÃO
-    // ========================================================================
-    document.addEventListener("DOMContentLoaded", init);
-
-    function init() {
-        // [REMOVER_ELEMENTOS_SANKHYA] - Será substituído conforme escolha do usuário
-        scheduleCleaning();
-
-        // Ler dados do container
-        const datasetContainer = document.getElementById("data-container");
-        tableBody = document.querySelector("#main-table tbody");
-
-        if (!datasetContainer || !tableBody) {
-            console.error("Container de dados ou tabela não encontrado");
-            return;
-        }
-
-        // Carregar dados
-        entriesAll = readDataset(datasetContainer);
-        entries = entriesAll.slice();
-
-        // Renderizar
-        renderTable();
-        toggleEmptyState(entries.length === 0);
-
-        // Bind eventos
-        bindActionButtons();
-    }
-
-    // ========================================================================
-    // LIMPEZA DE ELEMENTOS SANKHYA (GERADO CONFORME ESCOLHA)
-    // ========================================================================
-    // [CÓDIGO_LIMPEZA_SANKHYA]
-
-    // ========================================================================
-    // LEITURA DE DADOS
-    // ========================================================================
-    function readDataset(container) {
-        const rows = Array.from(container.querySelectorAll(".data-row"));
-        return rows.map((row, index) => ({
-            id: `row-${index}`,
-            campo1: row.dataset.campo1 || "",
-            campo2: row.dataset.campo2 || "",
-            valor: parseFloat(row.dataset.valor) || 0
-            // Adicionar mais campos conforme necessário
-        }));
-    }
-
-    // ========================================================================
-    // RENDERIZAÇÃO
-    // ========================================================================
-    function renderTable() {
-        if (!tableBody) return;
-
-        const fragment = document.createDocumentFragment();
-
-        entries.forEach((row) => {
-            const tr = document.createElement("tr");
-            tr.dataset.rowId = row.id;
-
-            // Criar células conforme colunas
-            tr.appendChild(createCell(row.campo1));
-            tr.appendChild(createCell(row.campo2));
-            tr.appendChild(createCurrencyCell(row.valor));
-
-            fragment.appendChild(tr);
-        });
-
-        tableBody.innerHTML = "";
-        tableBody.appendChild(fragment);
-    }
-
-    function createCell(value) {
-        const td = document.createElement("td");
-        td.textContent = value || "-";
-        return td;
-    }
-
-    function createCurrencyCell(value) {
-        const td = document.createElement("td");
-        td.className = "currency-cell";
-        td.textContent = formatCurrency(value);
-        return td;
-    }
-
-    // ========================================================================
-    // UTILIDADES
-    // ========================================================================
-    function formatCurrency(value) {
-        return Number.isFinite(value) ? currencyFormatter.format(value) : "-";
-    }
-
-    function formatDate(value) {
-        if (!value) return "-";
-        try {
-            const date = new Date(value);
-            return dateFormatter.format(date);
-        } catch {
-            return value;
-        }
-    }
-
-    function parseNumber(value) {
-        if (value === null || value === undefined || value === "") return 0;
-        const num = parseFloat(String(value).replace(",", "."));
-        return isNaN(num) ? 0 : num;
-    }
-
-    function toggleEmptyState(show) {
-        const emptyState = document.getElementById("empty-state");
-        const tableCard = document.querySelector(".table-card");
-        if (emptyState) emptyState.hidden = !show;
-        if (tableCard) tableCard.style.display = show ? "none" : "";
-    }
-
-    // ========================================================================
-    // EVENTOS
-    // ========================================================================
-    function bindActionButtons() {
-        const exportBtn = document.getElementById("export-excel");
-        if (exportBtn) {
-            exportBtn.addEventListener("click", exportToExcel);
-        }
-    }
-
-    // ========================================================================
-    // EXPORTAÇÃO EXCEL
-    // ========================================================================
-    function exportToExcel() {
-        if (!entries.length) {
-            alert("Não há dados para exportar.");
-            return;
-        }
-
-        const data = entries.map(row => ({
-            "Campo 1": row.campo1,
-            "Campo 2": row.campo2,
-            "Valor": row.valor
-        }));
-
-        const ws = XLSX.utils.json_to_sheet(data);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Dados");
-        XLSX.writeFile(wb, "exportacao.xlsx");
-    }
-
-})();
-```
-
----
-
-### 4. CSS Base: `css/style.css`
-
-```css
-/* ============================================================================
-   SANKHYA DASHBOARD - CSS BASE
-   ============================================================================ */
-
-/* ============================================================================
-   VARIÁVEIS CSS
-   ============================================================================ */
-:root {
-    /* Cores principais */
-    --color-primary: #2563eb;
-    --color-primary-hover: #1d4ed8;
-    --color-secondary: #64748b;
-    --color-accent: #10b981;
-    
-    /* Cores de fundo */
-    --bg-main: #f8fafc;
-    --bg-card: #ffffff;
-    --bg-hover: #f1f5f9;
-    
-    /* Cores de texto */
-    --text-primary: #1e293b;
-    --text-secondary: #64748b;
-    --text-muted: #94a3b8;
-    
-    /* Cores de borda */
-    --border-color: #e2e8f0;
-    --border-radius: 8px;
-    
-    /* Cores de status */
-    --color-success: #10b981;
-    --color-warning: #f59e0b;
-    --color-danger: #ef4444;
-    --color-info: #3b82f6;
-    
-    /* Sombras */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-    
-    /* Espaçamento */
-    --spacing-xs: 0.25rem;
-    --spacing-sm: 0.5rem;
-    --spacing-md: 1rem;
-    --spacing-lg: 1.5rem;
-    --spacing-xl: 2rem;
-    
-    /* Tipografia */
-    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-}
-
-/* ============================================================================
-   RESET E BASE
-   ============================================================================ */
-*, *::before, *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-html {
-    font-size: 16px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-    font-family: var(--font-family);
-    font-size: var(--font-size-base);
-    line-height: 1.5;
-    color: var(--text-primary);
-    background-color: var(--bg-main);
-    min-height: 100vh;
-}
-
-/* ============================================================================
-   ESCONDER ELEMENTOS NATIVOS SANKHYA
-   ============================================================================ */
-/* [CSS_LIMPEZA_SANKHYA] */
-
-/* ============================================================================
-   LAYOUT PRINCIPAL
-   ============================================================================ */
-.dashboard {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-lg);
-    padding: var(--spacing-lg);
-    max-width: 1600px;
-    margin: 0 auto;
-}
-
-/* ============================================================================
-   HEADER
-   ============================================================================ */
-.dashboard__header {
-    background: var(--bg-card);
-    border-radius: var(--border-radius);
-    padding: var(--spacing-lg);
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-color);
-}
-
-.dashboard__header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--spacing-md);
-}
-
-.dashboard__header-text h1 {
-    font-size: var(--font-size-2xl);
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.dashboard__subtitle {
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-    margin-top: var(--spacing-xs);
-}
-
-/* Powered By */
-.powered-by {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-}
-
-.powered-by-text {
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.powered-by-logo {
-    height: 24px;
-    width: auto;
-}
-
-/* ============================================================================
-   CARDS
-   ============================================================================ */
-.table-card {
-    background: var(--bg-card);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-color);
-    overflow: hidden;
-}
-
-.table-card__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--spacing-lg);
-    border-bottom: 1px solid var(--border-color);
-    flex-wrap: wrap;
-    gap: var(--spacing-md);
-}
-
-.table-card__title h2 {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.table-card__subtitle {
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
-    margin-top: var(--spacing-xs);
-}
-
-.table-card__body {
-    overflow-x: auto;
-}
-
-/* ============================================================================
-   TABELAS
-   ============================================================================ */
-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-}
-
-thead {
-    background: var(--bg-hover);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-th {
-    padding: var(--spacing-md);
-    text-align: left;
-    font-weight: 600;
-    color: var(--text-secondary);
-    border-bottom: 2px solid var(--border-color);
-    white-space: nowrap;
-}
-
-td {
-    padding: var(--spacing-md);
-    border-bottom: 1px solid var(--border-color);
-    color: var(--text-primary);
-}
-
-tbody tr:hover {
-    background-color: var(--bg-hover);
-}
-
-/* Células especiais */
-.currency-cell {
-    text-align: right;
-    font-family: "Roboto Mono", monospace;
-    font-variant-numeric: tabular-nums;
-}
-
-/* ============================================================================
-   BOTÕES
-   ============================================================================ */
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-sm) var(--spacing-md);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    border-radius: var(--border-radius);
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    text-decoration: none;
-}
-
-.btn--primary {
-    background: var(--color-primary);
-    color: white;
-}
-
-.btn--primary:hover {
-    background: var(--color-primary-hover);
-}
-
-.btn--secondary {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-    border-color: var(--border-color);
-}
-
-.btn--secondary:hover {
-    background: var(--border-color);
-}
-
-.btn--ghost {
-    background: transparent;
-    color: var(--text-secondary);
-}
-
-.btn--ghost:hover {
-    background: var(--bg-hover);
-}
-
-/* Pill Buttons */
-.pill-button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-sm) var(--spacing-lg);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    border-radius: 9999px;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.pill-button--primary {
-    background: var(--color-primary);
-    color: white;
-}
-
-.pill-button--primary:hover {
-    background: var(--color-primary-hover);
-}
-
-.pill-button--accent {
-    background: var(--color-accent);
-    color: white;
-}
-
-.pill-button--accent:hover {
-    background: #059669;
-}
-
-.pill-button--ghost {
-    background: transparent;
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-}
-
-.pill-button--ghost:hover {
-    background: var(--bg-hover);
-}
-
-/* ============================================================================
-   EMPTY STATE
-   ============================================================================ */
-.empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: var(--spacing-xl) var(--spacing-lg);
-    text-align: center;
-    color: var(--text-secondary);
-    background: var(--bg-card);
-    border-radius: var(--border-radius);
-    border: 1px solid var(--border-color);
-}
-
-.empty-state__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--bg-hover);
-    color: var(--text-muted);
-    font-size: var(--font-size-xl);
-    font-weight: bold;
-    margin-bottom: var(--spacing-md);
-}
-
-/* ============================================================================
-   LOADING
-   ============================================================================ */
-.loading-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-}
-
-.loading-card {
-    background: var(--bg-card);
-    padding: var(--spacing-xl);
-    border-radius: var(--border-radius);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-md);
-    box-shadow: var(--shadow-lg);
-}
-
-.loading-spinner {
-    width: 40px;
-    height: 40px;
-    border: 3px solid var(--border-color);
-    border-top-color: var(--color-primary);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-/* ============================================================================
-   MODAL
-   ============================================================================ */
-.modal {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-}
-
-.modal__backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-}
-
-.modal__card {
-    position: relative;
-    background: var(--bg-card);
-    border-radius: var(--border-radius);
-    padding: var(--spacing-xl);
-    max-width: 400px;
-    width: 90%;
-    box-shadow: var(--shadow-lg);
-    text-align: center;
-}
-
-.modal__icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #fef2f2;
-    color: var(--color-danger);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto var(--spacing-md);
-    font-size: var(--font-size-xl);
-    font-weight: bold;
-}
-
-.modal__title {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-    margin-bottom: var(--spacing-sm);
-}
-
-.modal__text {
-    color: var(--text-secondary);
-    margin-bottom: var(--spacing-lg);
-}
-
-.modal__actions {
-    display: flex;
-    justify-content: center;
-    gap: var(--spacing-sm);
-}
-
-/* ============================================================================
-   RESPONSIVO
-   ============================================================================ */
-@media (max-width: 768px) {
-    .dashboard {
-        padding: var(--spacing-md);
-    }
-    
-    .dashboard__header-content {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    
-    .table-card__header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-```
-
----
-
-## 🔧 Código para Remoção de Elementos Sankhya
-
-### Opção 1: Remover APENAS o Botão de Gráfico
-
-**CSS (`style.css`):**
-```css
-/* Hide ERP auto-generated config button */
-.gwt-Button.chartConfigButton {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-}
-```
-
-**JavaScript (`script.js`):**
-```javascript
-function scheduleCleaning() {
-    removeConfigButton();
-    [500, 2000, 5000].forEach(t => setTimeout(removeConfigButton, t));
-}
-
-function removeConfigButton() {
-    try {
-        [window.parent, window.parent && window.parent.parent]
-            .filter(Boolean)
-            .forEach((frame) => {
-                const doc = frame.document;
-                if (!doc) return;
-                doc.querySelectorAll("button.gwt-Button.chartConfigButton")
-                   .forEach(btn => btn.remove());
-            });
-    } catch (error) {
-        console.error("[cfgBtn] Error removing config button:", error);
-    }
-}
-```
-
----
-
-### Opção 2: Remover Botão de Gráfico E Barra de Filtros
-
-**CSS (`style.css`):**
-```css
-/* Hide ERP auto-generated elements */
-.gwt-Button.chartConfigButton,
-.VCompactBar,
-.VCompactBar-opened,
-.VCompactBar-closed {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    width: 0 !important;
-}
-```
-
-**JavaScript (`script.js`):**
-```javascript
-function scheduleCleaning() {
-    cleanSankhyaUI();
-    [500, 2000, 5000, 10000].forEach(t => setTimeout(cleanSankhyaUI, t));
-}
-
-function cleanSankhyaUI() {
-    try {
-        [window.parent, window.parent && window.parent.parent]
-            .filter(Boolean)
-            .forEach((frame) => {
-                const doc = frame.document;
-                if (!doc) return;
-
-                const selectors = [
-                    "button.chartConfigButton",
-                    ".VCompactBar",
-                    ".VCompactBar-opened",
-                    ".VCompactBar-closed"
-                ];
-
-                selectors.forEach(s => {
-                    doc.querySelectorAll(s).forEach(el => el.remove());
-                });
-            });
-    } catch (e) {
-        console.error("[cleanUI] Erro ao limpar interface nativa:", e);
-    }
-}
-```
-
----
-
-### Opção 3: Não Remover Nenhum Elemento
-
-Não incluir nenhum código de remoção. Remover a chamada `scheduleCleaning()` do `init()`.
-
----
-
-## 📋 Checklist de Criação
-
-1. [ ] Criar pasta do dashboard
-2. [ ] Criar `dados.jsp` com a consulta SQL
-3. [ ] Criar arquivo principal `.jsp`
-4. [ ] Criar `css/style.css`
-5. [ ] Criar `javascript/script.js`
-6. [ ] Copiar `Logo_Get.png` de outro dashboard
-7. [ ] Aplicar código de remoção de elementos (conforme escolha)
-8. [ ] Mapear campos do dataset para data-attributes
-9. [ ] Ajustar colunas da tabela conforme campos
-10. [ ] Testar no ambiente Sankhya
+## Checklist de criação
+
+1. Criar `[NomeDashboard]/` no diretório do cliente.
+2. Copiar os compartilhados, a fonte, a licença e `assets/logo-get.png` da referência.
+3. Criar `painel.jsp` com as URLs `${BASE_FOLDER}[NomeDashboard]/...`, sem barra extra.
+4. Criar `css/[funcionalidade].css` com os tokens da marca.
+5. Criar `js/[funcionalidade].js` e carregá-lo por último.
+6. Marcar cada grade com `data-grid-standard`, `id` e `data-grid-column-key`.
+7. Atualizar linhas por `replaceRows`.
+8. Incluir overlay, rodapé e o removedor da moldura nativa.
+9. Incluir `sankhya-save-record.js` somente se a tela gravar.
+10. Validar cada JS com `node --check`.
+11. Subir o `?v=` dos arquivos alterados.
 
 ---
 
@@ -1064,6 +265,8 @@ Não incluir nenhum código de remoção. Remover a chamada `scheduleCleaning()`
 ---
 
 ## Assistente de IA no Dashboard
+
+Este bloco é a exceção: só entra quando o usuário pedir um assistente sobre dados já renderizados. O pacote padrão continua sendo o de `painel.jsp` e `service.sbr`, sem `dados.jsp`.
 
 Use este padrao quando o usuario pedir um assistente de IA dentro de um dashboard Sankhya. A premissa correta e: a IA interpreta a pergunta e redige a resposta, mas o dashboard monta o contexto e executa a analise sobre os dados ja carregados pelo JSP/SQL. Por padrao, o assistente deve ser completo e aberto para todos os campos e datasets expostos pelo dashboard. Restricoes de escopo devem ser implementadas somente no dashboard que exigir isso.
 
@@ -1147,7 +350,7 @@ Esse fluxo evita limite de contexto e permite perguntas abertas sobre os dados c
 
 ### Chamada direta OpenAI para teste controlado
 
-Quando o usuario pedir teste sem backend, deixar uma configuracao explicita no topo do `script.js`, sem gravar chave real em versao final:
+Quando o usuario pedir teste sem backend, deixar uma configuracao explicita no topo do JS da funcionalidade, sem gravar chave real em versao final:
 
 ```javascript
 const AI_OPENAI_API_KEY = ""; // teste controlado: preencher localmente e remover antes de publicar
@@ -1321,13 +524,13 @@ Para teste controlado, a chamada direta para a OpenAI pode acelerar a validacao.
 - limitar tamanho do JSON
 - no backend, repetir o mesmo fluxo: planejar, executar analise local ou receber `analysisResult`, e responder
 
-Nunca deixar chave real da OpenAI fixa no `script.js` em versao distribuida.
+Nunca deixar chave real da OpenAI fixa no JS publicado.
 
 ### Validacao
 
 Depois de implementar:
 
-- rodar `node --check .\javascript\script.js`
+- rodar `node --check` em cada arquivo de `js/`
 - se houver backend, rodar `node --check .\backend\server.js`
 - testar perguntas de ranking, total, crescimento, comparacao, exclusao e limpeza de filtros
 - testar aplicacao visual de 1, 2 e 3 periodos
